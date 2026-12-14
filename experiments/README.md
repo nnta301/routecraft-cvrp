@@ -79,6 +79,32 @@ kết quả giống hệt từng byte):
 
 Tham số tùy chọn: `--train`, `--val`, `--test` để chỉnh số lượng mỗi tập.
 
+## Tinh chỉnh tham số toàn cục W2 (PA1)
+
+Script `experiments/pa1/tune_w2.py` tìm kiếm ngẫu nhiên một bộ `(lambda, mu, nu)`
+toàn cục tốt nhất cho Clarke–Wright W1 theo mục tiêu `mean(D_t(I) / D_W0(I))`
+(nhỏ hơn là tốt hơn; mỗi lần giải đều phải khả thi):
+
+- Vòng 1: 400 bộ ngẫu nhiên (`default_rng(2026)`, `lambda ~ U[0.1, 2.0]`,
+  `mu, nu ~ U[0, 2.0]`, làm tròn 3 chữ số) cùng hai bộ cố định `W0 = (1, 0, 0)`
+  và `(1, 0.1, 0)` trên 100 instance `train` đầu tiên theo thứ tự tên.
+- Vòng 2: 20 bộ tốt nhất của vòng 1 đánh giá trên toàn bộ 500 instance `train`
+  (hòa chọn `lambda`, rồi `mu`, rồi `nu` nhỏ hơn).
+- Validation: đánh giá bộ được chọn và `W0` trên 100 instance `val`, báo cáo
+  mục tiêu và mức cải thiện trung vị theo từng instance so với `W0`.
+
+```
+.venv/Scripts/python.exe experiments/pa1/tune_w2.py \
+    --instances-dir runtime-output/pa1/instances \
+    --out runtime-output/pa1/w2
+```
+
+Kết quả ghi vào `--out`: `runs.csv` (ghi và flush ngay từng dòng, chạy lại tự
+bỏ qua các dòng đã `ok`) và `w2.json`. Hỗ trợ `--stage1-configs`,
+`--stage1-instances`, `--stage2-top-k`, `--stage2-instances`, `--val-instances`
+để chạy thử nhanh; mặc định chạy tối đa 3 worker, ghim CPU mask `0x540` và mức
+ưu tiên `BelowNormal`.
+
 ## Lưu kết quả
 
 - Kết quả tạm: `runtime-output/experiments/` (không commit).
