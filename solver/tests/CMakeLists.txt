@@ -11,6 +11,7 @@ add_test(
         "-DROUTECRAFT_EXECUTABLE=$<TARGET_FILE:routecraft>"
         "-DROUTECRAFT_FIXTURE=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/cli-noncontiguous.vrp"
         "-DROUTECRAFT_INVALID_FIXTURE=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/cli-invalid.vrp"
+        "-DROUTECRAFT_FIXTURE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/fixtures"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/cli_solve.cmake"
 )
 
@@ -86,4 +87,15 @@ target_link_libraries(routecraft_clarke_wright_tests PRIVATE routecraft_core)
 add_test(
     NAME routecraft_clarke_wright_tests
     COMMAND routecraft_clarke_wright_tests "${CMAKE_CURRENT_SOURCE_DIR}/fixtures"
+)
+
+add_executable(routecraft_score_file_tests
+    score_file_tests.cpp
+)
+
+target_link_libraries(routecraft_score_file_tests PRIVATE routecraft_core)
+
+add_test(
+    NAME routecraft_score_file_tests
+    COMMAND routecraft_score_file_tests "${CMAKE_CURRENT_SOURCE_DIR}/fixtures"
 )
