@@ -79,6 +79,31 @@ kết quả giống hệt từng byte):
 
 Tham số tùy chọn: `--train`, `--val`, `--test` để chỉnh số lượng mỗi tập.
 
+## Gán nhãn cạnh và chi phí tham chiếu bằng PyVRP
+
+Script `experiments/pa1/label_edges.py` chạy PyVRP (đội xe không giới hạn,
+khoảng cách `EUC_2D` làm tròn từng cạnh, giới hạn `2 + 0.05 * n` giây mỗi seed)
+qua nhiều seed cho từng instance trong `train`/`val`/`test`, đối chiếu lại chi
+phí độc lập bằng ma trận khoảng cách của dự án và ghi:
+
+- `<out>/<split>/<instance>.json`: `instance`, `split`, `customers`, `k_min`,
+  `seeds`, `seconds`, `costs`, `feasible`, `best_cost`, `best_seed`,
+  `best_routes` (chỉ số nội bộ `1..n`), và `edges` (`[i, j, freq]` với
+  `1 <= i < j <= n`, chỉ giữ `freq > 0`).
+- `<out>/summary.csv`: ghi và flush ngay sau từng instance (`instance, split,
+  customers, k_min, best_cost, num_routes_best, cost_seed1..3, spread_pct,
+  seconds_total, status`); chạy lại sẽ tự bỏ qua các instance đã có `status=ok`.
+
+```
+.venv/Scripts/python.exe experiments/pa1/label_edges.py \
+    --instances runtime-output/pa1/instances \
+    --out runtime-output/pa1/labels \
+    --seeds 1 2 3 --jobs 3 --affinity 0x015
+```
+
+Tham số tùy chọn: `--splits`, `--limit`, `--seeds`, `--jobs` (tối đa 3),
+`--affinity` (mặt nạ CPU; worker tự hạ ưu tiên `BelowNormal`).
+
 ## Lưu kết quả
 
 - Kết quả tạm: `runtime-output/experiments/` (không commit).
