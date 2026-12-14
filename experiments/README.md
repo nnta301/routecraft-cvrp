@@ -66,6 +66,19 @@ phí PyVRP với chi phí tính lại độc lập, kiểm tra nghiệm hợp l�
 .venv/Scripts/python.exe experiments/tools/pyvrp_smoke.py data/benchmarks/cvrplib/A/A-n32-k5.vrp --seconds 5 --seed 1
 ```
 
+## Sinh bộ dữ liệu PA1 (kiểu X)
+
+Script `experiments/pa1/generate_instances.py` sinh các bộ `train`/`val`/`test`
+(mặc định 500 / 100 / 200 instance, 20–99 khách hàng, định dạng `.vrp` tương thích
+parser C++) cùng tệp `manifest.csv` theo seed cố định từng instance (chạy lại cho
+kết quả giống hệt từng byte):
+
+```
+.venv/Scripts/python.exe experiments/pa1/generate_instances.py --out runtime-output/pa1/instances
+```
+
+Tham số tùy chọn: `--train`, `--val`, `--test` để chỉnh số lượng mỗi tập.
+
 ## Lưu kết quả
 
 - Kết quả tạm: `runtime-output/experiments/` (không commit).
