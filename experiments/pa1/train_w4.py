@@ -50,7 +50,30 @@ LEARNING_RATE = 0.1
 RANDOM_STATE = 0
 SCORE_FORMS = ("p", "p_s0")
 
+SCORE_FORM_MODELS = (
+    ("classifier", 3, 200),
+    ("regressor", 5, 200),
+)
+HYBRID_A_VALUES = (0.1, 0.25, 0.5, 1.0, 2.0, 4.0, 8.0)
+ADDITIVE_B_VALUES = (0.05, 0.1, 0.2, 0.5, 1.0)
+SUBLISTS_L_VALUES = (2, 3, 5, 10, 20, 50)
+PRUNE_T_VALUES = (0.01, 0.02, 0.05, 0.1, 0.2)
+PRUNE_PENALTY = 1e6
+
+# Thứ tự phá hòa: dạng đơn giản hơn trước (prune < sublists < hybrid < additive),
+# các dạng T05 cũ xếp sau khi so sánh cùng bảng.
+FORM_TIE_ORDER = {
+    "prune": 0,
+    "sublists": 1,
+    "hybrid": 2,
+    "additive": 3,
+    "p": 4,
+    "p_s0": 5,
+}
+NEW_SCORE_FORMS = ("prune", "sublists", "hybrid", "additive")
+
 W0_ID = "W0"
+T05_REFERENCE_MODEL = ("regressor", 5, 200, "p_s0")
 
 VAL_RUNS_COLUMNS = [
     "candidate_id",
@@ -69,6 +92,8 @@ SELECTION_COLUMNS = [
     "max_iter",
     "learning_rate",
     "score_form",
+    "form",
+    "param",
     "val_objective",
     "mean_improvement_pct",
     "median_improvement_pct",
@@ -79,9 +104,23 @@ SELECTION_COLUMNS = [
 ]
 
 
+def format_param(param):
+    """Định dạng tham số dạng điểm thành chuỗi gọn (rỗng nếu không có tham số)."""
+    if param is None or param == "":
+        return ""
+    if isinstance(param, bool):
+        return str(int(param))
+    if isinstance(param, int):
+        return str(param)
+    val = float(param)
+    if val.is_integer():
+        return str(int(val))
+    return f"{val:g}"
+
+
 @dataclass(frozen=True)
 class CandidateSpec:
-    """Đặc tả một ứng viên W4 trong lưới 16 cấu hình."""
+    """Đặc tả một ứng viên W4 (mô hình + dạng điểm + tham số)."""
 
     candidate_id: str
     model_key: str
@@ -91,15 +130,22 @@ class CandidateSpec:
     learning_rate: float
     random_state: int
     score_form: str
+    form: str = ""
+    param: object = None
+
+    @property
+    def effective_form(self):
+        """Tên dạng điểm chuẩn hóa (prune/sublists/hybrid/additive/p/p_s0)."""
+        return self.form if self.form else self.score_form
 
     def tie_break_key(self):
-        """Khóa phá hòa ưu tiên mô hình đơn giản hơn: classifier < regressor, depth nhỏ, iter ít, p < p*s0."""
-        return (
-            0 if self.model_type == "classifier" else 1,
-            self.max_depth,
-            self.max_iter,
-            0 if self.score_form == "p" else 1,
-        )
+        """Khóa phá hòa: dạng đơn giản hơn (prune < sublists < hybrid < additive),
+        tham số nhỏ hơn, classifier trước regressor, rồi mô hình đơn giản hơn."""
+        form_name = self.effective_form
+        form_rank = FORM_TIE_ORDER.get(form_name, 99)
+        param_val = float(self.param) if self.param is not None and self.param != "" else float("inf")
+        model_rank = 0 if self.model_type == "classifier" else 1
+        return (form_rank, param_val, model_rank, self.max_depth, self.max_iter)
 
     def to_dict(self):
         return {
@@ -111,11 +157,13 @@ class CandidateSpec:
             "learning_rate": self.learning_rate,
             "random_state": self.random_state,
             "score_form": self.score_form,
+            "form": self.effective_form,
+            "param": self.param,
         }
 
 
-def build_candidate_grid():
-    """Tạo đúng 16 ứng viên W4: 2 loại mô hình x 2 max_depth x 2 max_iter x 2 dạng điểm."""
+def build_t05_candidate_grid():
+    """Tạo lưới 16 ứng viên T05 ban đầu: 2 loại mô hình x 2 max_depth x 2 max_iter x 2 dạng (p, p_s0)."""
     candidates = []
     for model_type in MODEL_TYPES:
         prefix = "clf" if model_type == "classifier" else "reg"
@@ -134,9 +182,71 @@ def build_candidate_grid():
                             learning_rate=LEARNING_RATE,
                             random_state=RANDOM_STATE,
                             score_form=score_form,
+                            form=score_form,
+                            param=None,
                         )
                     )
     return candidates
+
+
+def build_t05_winner_spec():
+    """Tạo đặc tả ứng viên thắng T05 (reg_d5_i200_p_s0) để giữ làm mốc đối chiếu."""
+    model_type, max_depth, max_iter, score_form = T05_REFERENCE_MODEL
+    prefix = "clf" if model_type == "classifier" else "reg"
+    model_key = f"{prefix}_d{max_depth}_i{max_iter}"
+    return CandidateSpec(
+        candidate_id=f"{model_key}_{score_form}",
+        model_key=model_key,
+        model_type=model_type,
+        max_depth=max_depth,
+        max_iter=max_iter,
+        learning_rate=LEARNING_RATE,
+        random_state=RANDOM_STATE,
+        score_form=score_form,
+        form=score_form,
+        param=None,
+    )
+
+
+def build_score_form_candidate_grid(include_t05_reference=False):
+    """Tạo 46 ứng viên T05b (2 mô hình tốt nhất T05 x (7 hybrid + 5 additive + 6 sublists + 5 prune))."""
+    form_param_specs = (
+        ("hybrid", HYBRID_A_VALUES),
+        ("additive", ADDITIVE_B_VALUES),
+        ("sublists", SUBLISTS_L_VALUES),
+        ("prune", PRUNE_T_VALUES),
+    )
+    candidates = []
+    for model_type, max_depth, max_iter in SCORE_FORM_MODELS:
+        prefix = "clf" if model_type == "classifier" else "reg"
+        model_key = f"{prefix}_d{max_depth}_i{max_iter}"
+        for form, param_values in form_param_specs:
+            for param in param_values:
+                param_str = format_param(param)
+                score_form = f"{form}_{param_str}"
+                cand_id = f"{model_key}_{score_form}"
+                candidates.append(
+                    CandidateSpec(
+                        candidate_id=cand_id,
+                        model_key=model_key,
+                        model_type=model_type,
+                        max_depth=max_depth,
+                        max_iter=max_iter,
+                        learning_rate=LEARNING_RATE,
+                        random_state=RANDOM_STATE,
+                        score_form=score_form,
+                        form=form,
+                        param=param,
+                    )
+                )
+    if include_t05_reference:
+        candidates.append(build_t05_winner_spec())
+    return candidates
+
+
+def build_candidate_grid():
+    """Giữ tên hàm tương thích: trả về lưới 46 ứng viên dạng điểm kết hợp savings (T05b)."""
+    return build_score_form_candidate_grid(include_t05_reference=False)
 
 
 def create_estimator(spec):
@@ -180,14 +290,112 @@ def predict_raw_score(model, model_type, X):
     raise ValueError(f"Loại mô hình không hợp lệ: {model_type}")
 
 
-def compute_pair_scores(raw_p, X, score_form):
-    """Tính điểm cặp theo dạng 'p' hoặc 'p_s0' (= p * s0 / dbar)."""
-    p = np.asarray(raw_p, dtype=np.float64)
-    if score_form == "p":
-        return p.copy()
-    if score_form == "p_s0":
-        return p * np.asarray(X[:, feat.S0_OVER_DBAR_INDEX], dtype=np.float64)
-    raise ValueError(f"Dạng điểm không hợp lệ: {score_form}")
+def clip_edge_probability(raw_p):
+    """Chặn xác suất hoặc tần suất dự đoán p về đoạn [0, 1]."""
+    return np.clip(np.asarray(raw_p, dtype=np.float64), 0.0, 1.0)
+
+
+def compute_instance_pair_scores(raw_p, s0_over_dbar, form, param=None, pairs=None, savings=None):
+    """Tính điểm cặp ứng viên cho một instance theo dạng điểm đã chọn.
+
+    Các dạng hỗ trợ:
+    - 'p': dùng trực tiếp raw_p (T05).
+    - 'p_s0': raw_p * (s0 / dbar) (T05).
+    - 'hybrid': (s0 / dbar) * (1 + a * p), với p = clip(raw_p, 0, 1).
+    - 'additive': (s0 / dbar) + b * p, với p = clip(raw_p, 0, 1).
+    - 'sublists': sắp cặp theo s0 giảm dần (hòa theo (i, j) tăng dần), chia block kích thước l,
+      score = (num_blocks - block) * 2 + p, với p = clip(raw_p, 0, 1).
+    - 'prune': (s0 / dbar) nếu p >= t, ngược lại (s0 / dbar) - 1e6, với p = clip(raw_p, 0, 1).
+    """
+    raw_arr = np.asarray(raw_p, dtype=np.float64)
+    s0_norm = np.asarray(s0_over_dbar, dtype=np.float64)
+    if raw_arr.shape[0] != s0_norm.shape[0]:
+        raise ValueError("Kích thước raw_p và s0_over_dbar không khớp")
+
+    if form == "p":
+        return raw_arr.copy()
+    if form == "p_s0":
+        return raw_arr * s0_norm
+
+    p = clip_edge_probability(raw_arr)
+    if form == "hybrid":
+        if param is None:
+            raise ValueError("Dạng điểm 'hybrid' yêu cầu tham số a")
+        a = float(param)
+        return s0_norm * (1.0 + a * p)
+    if form == "additive":
+        if param is None:
+            raise ValueError("Dạng điểm 'additive' yêu cầu tham số b")
+        b = float(param)
+        return s0_norm + b * p
+    if form == "sublists":
+        if param is None:
+            raise ValueError("Dạng điểm 'sublists' yêu cầu tham số l")
+        block_len = int(param)
+        if block_len <= 0:
+            raise ValueError(f"Kích thước khối sublists phải dương, nhận {block_len}")
+        if pairs is None or savings is None:
+            raise ValueError("Dạng điểm 'sublists' yêu cầu pairs và savings của instance")
+        m = int(p.shape[0])
+        if m == 0:
+            return np.empty((0,), dtype=np.float64)
+        pairs_arr = np.asarray(pairs, dtype=np.int64)
+        savings_arr = np.asarray(savings, dtype=np.int64)
+        if pairs_arr.shape != (m, 2) or savings_arr.shape != (m,):
+            raise ValueError("Kích thước pairs hoặc savings không khớp số cặp ứng viên")
+        # Sắp giảm dần theo s0 (nguyên), hòa tăng dần theo i rồi j.
+        order = np.lexsort((pairs_arr[:, 1], pairs_arr[:, 0], -savings_arr))
+        ranks = np.empty(m, dtype=np.int64)
+        ranks[order] = np.arange(m, dtype=np.int64)
+        blocks = ranks // block_len
+        num_blocks = (m + block_len - 1) // block_len
+        return (num_blocks - blocks).astype(np.float64) * 2.0 + p
+    if form == "prune":
+        if param is None:
+            raise ValueError("Dạng điểm 'prune' yêu cầu ngưỡng t")
+        threshold = float(param)
+        return np.where(p >= threshold, s0_norm, s0_norm - PRUNE_PENALTY)
+
+    raise ValueError(f"Dạng điểm không hợp lệ: {form}")
+
+
+def compute_pair_scores(raw_p, X, form, param=None, pairs=None, savings=None):
+    """Tính điểm cặp từ ma trận đặc trưng X cho một instance hoặc mảng ghép (trừ sublists cần theo từng instance)."""
+    s0_norm = np.asarray(X[:, feat.S0_OVER_DBAR_INDEX], dtype=np.float64)
+    return compute_instance_pair_scores(
+        raw_p=raw_p,
+        s0_over_dbar=s0_norm,
+        form=form,
+        param=param,
+        pairs=pairs,
+        savings=savings,
+    )
+
+
+def compute_split_pair_scores(raw_p, split_ds, form, param=None):
+    """Tính điểm cặp cho toàn bộ split (xử lý đúng theo từng instance với 'sublists')."""
+    X = split_ds["X"]
+    s0_norm = np.asarray(X[:, feat.S0_OVER_DBAR_INDEX], dtype=np.float64)
+    if form != "sublists":
+        return compute_instance_pair_scores(raw_p=raw_p, s0_over_dbar=s0_norm, form=form, param=param)
+
+    raw_arr = np.asarray(raw_p, dtype=np.float64)
+    offsets = split_ds["offsets"]
+    pairs_all = split_ds["pairs"]
+    savings_all = split_ds["savings"]
+    out = np.empty(raw_arr.shape[0], dtype=np.float64)
+    for idx in range(len(offsets) - 1):
+        start = int(offsets[idx])
+        end = int(offsets[idx + 1])
+        out[start:end] = compute_instance_pair_scores(
+            raw_p=raw_arr[start:end],
+            s0_over_dbar=s0_norm[start:end],
+            form="sublists",
+            param=param,
+            pairs=pairs_all[start:end],
+            savings=savings_all[start:end],
+        )
+    return out
 
 
 def parse_affinity(text):
@@ -688,8 +896,111 @@ def compute_val_permutation_importance(model, model_type, X_val, y_bin_val, y_fr
     }
 
 
+def _parse_selection_param(form, raw_param):
+    """Chuyển chuỗi tham số từ selection.csv về kiểu số phù hợp hoặc None."""
+    if raw_param is None:
+        return None
+    text = str(raw_param).strip()
+    if not text:
+        return None
+    if form == "sublists":
+        return int(float(text))
+    val = float(text)
+    return int(val) if val.is_integer() and form == "sublists" else val
+
+
+def read_selection_csv(csv_path):
+    """Đọc các dòng đã có trong selection.csv (hỗ trợ cả định dạng T05 cũ chưa có cột form/param)."""
+    if not os.path.isfile(csv_path):
+        return []
+    entries = []
+    with open(csv_path, "r", encoding="utf-8", newline="") as f:
+        for row in csv.DictReader(f):
+            model_type = row["model_type"]
+            max_depth = int(row["max_depth"])
+            max_iter = int(row["max_iter"])
+            learning_rate = float(row["learning_rate"])
+            score_form = row["score_form"]
+            form = (row.get("form") or "").strip() or score_form
+            param = _parse_selection_param(form, row.get("param", ""))
+            prefix = "clf" if model_type == "classifier" else "reg"
+            model_key = f"{prefix}_d{max_depth}_i{max_iter}"
+            spec = CandidateSpec(
+                candidate_id=row["candidate_id"],
+                model_key=model_key,
+                model_type=model_type,
+                max_depth=max_depth,
+                max_iter=max_iter,
+                learning_rate=learning_rate,
+                random_state=RANDOM_STATE,
+                score_form=score_form,
+                form=form,
+                param=param,
+            )
+            entries.append(
+                {
+                    "spec": spec,
+                    "val_objective": float(row["val_objective"]),
+                    "mean_improvement_pct": float(row["mean_improvement_pct"]),
+                    "median_improvement_pct": float(row["median_improvement_pct"]),
+                    "wins_vs_w0": int(row["wins_vs_w0"]),
+                    "ties_vs_w0": int(row["ties_vs_w0"]),
+                    "losses_vs_w0": int(row["losses_vs_w0"]),
+                    "fit_seconds": float(row.get("fit_seconds") or 0.0),
+                }
+            )
+    return entries
+
+
+def merge_selection_results(existing_entries, new_entries):
+    """Gộp kết quả selection cũ và mới theo candidate_id, xếp hạng lại từ tốt nhất đến kém nhất."""
+    by_id = {}
+    for item in existing_entries:
+        by_id[item["spec"].candidate_id] = item
+    for item in new_entries:
+        cid = item["spec"].candidate_id
+        merged = dict(item)
+        if merged.get("fit_seconds", 0.0) == 0.0 and cid in by_id and by_id[cid].get("fit_seconds", 0.0) > 0.0:
+            merged["fit_seconds"] = by_id[cid]["fit_seconds"]
+        by_id[cid] = merged
+    return rank_candidates(list(by_id.values()))
+
+
+def _summarize_candidate_entry(item, rank_idx=None):
+    """Chuyển một mục kết quả ứng viên thành dict gọn cho JSON tóm tắt."""
+    spec = item["spec"]
+    out = {
+        "candidate_id": spec.candidate_id,
+        "model_type": spec.model_type,
+        "max_depth": spec.max_depth,
+        "max_iter": spec.max_iter,
+        "score_form": spec.score_form,
+        "form": spec.effective_form,
+        "param": spec.param,
+        "val_objective": item["val_objective"],
+        "mean_improvement_pct": item["mean_improvement_pct"],
+        "median_improvement_pct": item["median_improvement_pct"],
+        "wins_vs_w0": item["wins_vs_w0"],
+        "ties_vs_w0": item["ties_vs_w0"],
+        "losses_vs_w0": item["losses_vs_w0"],
+    }
+    if rank_idx is not None:
+        out["rank"] = int(rank_idx)
+    return out
+
+
+def summarize_best_per_form(ranked_results):
+    """Tìm ứng viên tốt nhất cho từng dạng điểm trong danh sách đã xếp hạng."""
+    best = {}
+    for rank_idx, item in enumerate(ranked_results, start=1):
+        form = item["spec"].effective_form
+        if form not in best:
+            best[form] = _summarize_candidate_entry(item, rank_idx=rank_idx)
+    return best
+
+
 def write_selection_csv(csv_path, ranked_results):
-    """Ghi bảng chọn 16 ứng viên ra selection.csv theo thứ hạng từ tốt nhất đến kém nhất."""
+    """Ghi bảng chọn ứng viên ra selection.csv theo thứ hạng từ tốt nhất đến kém nhất."""
     parent = os.path.dirname(os.path.abspath(csv_path))
     if parent:
         os.makedirs(parent, exist_ok=True)
@@ -707,6 +1018,8 @@ def write_selection_csv(csv_path, ranked_results):
                     "max_iter": spec.max_iter,
                     "learning_rate": f"{spec.learning_rate:.4g}",
                     "score_form": spec.score_form,
+                    "form": spec.effective_form,
+                    "param": format_param(spec.param),
                     "val_objective": f"{item['val_objective']:.6f}",
                     "mean_improvement_pct": f"{item['mean_improvement_pct']:.4f}",
                     "median_improvement_pct": f"{item['median_improvement_pct']:.4f}",
@@ -731,11 +1044,14 @@ def run_pipeline(
     sanity_count=DEFAULT_SANITY_COUNT,
     importance_repeats=DEFAULT_IMPORTANCE_REPEATS,
     skip_test_scores=False,
+    grid="score-forms",
     solver_fn=run_solver,
 ):
-    """Chạy toàn bộ quy trình W4: đặc trưng, sanity, chọn 16 ứng viên trên val, lưu mô hình và điểm val/test."""
+    """Chạy toàn bộ quy trình W4: đặc trưng, sanity, chọn ứng viên trên val, lưu mô hình và điểm val/test."""
     if jobs < 1 or jobs > MAX_JOBS:
         raise ValueError(f"--jobs phải nằm trong [1, {MAX_JOBS}], nhận {jobs}")
+    if grid not in ("score-forms", "t05"):
+        raise ValueError(f"--grid không hợp lệ: {grid}")
 
     os.makedirs(out_dir, exist_ok=True)
     exe_path = resolve_exe_path(exe)
@@ -802,8 +1118,12 @@ def run_pipeline(
         )
     w0_distances = {name: float(eff_rows[(W0_ID, name)]["total_distance"]) for name in val_names}
 
-    # 4. Huấn luyện 8 mô hình cơ sở và đánh giá cả 16 ứng viên trên tập val bằng cw-scores.
-    candidates = build_candidate_grid()
+    # 4. Huấn luyện các mô hình cơ sở và đánh giá toàn bộ ứng viên trên tập val bằng cw-scores.
+    if grid == "score-forms":
+        candidates = build_score_form_candidate_grid(include_t05_reference=True)
+    else:
+        candidates = build_t05_candidate_grid()
+
     by_model_key = {}
     model_order = []
     for spec in candidates:
@@ -844,7 +1164,9 @@ def run_pipeline(
                 pending = pending_by_cand[spec.candidate_id]
                 if not pending:
                     continue
-                scores_val = compute_pair_scores(raw_p_val, X_val, spec.score_form)
+                scores_val = compute_split_pair_scores(
+                    raw_p_val, val_ds, spec.effective_form, param=spec.param
+                )
                 os.makedirs(tmp_scores_dir, exist_ok=True)
                 created_tmp = []
                 tasks = []
@@ -884,7 +1206,7 @@ def run_pipeline(
         else:
             fit_times[model_key] = 0.0
 
-    # 5. Tổng hợp kết quả chọn mô hình trên val và ghi selection.csv.
+    # 5. Tổng hợp kết quả chọn mô hình trên val, gộp vào selection.csv và ghi lại theo thứ hạng.
     candidate_results = []
     for spec in candidates:
         cand_dist = {name: float(eff_rows[(spec.candidate_id, name)]["total_distance"]) for name in val_names}
@@ -897,17 +1219,21 @@ def run_pipeline(
             }
         )
 
-    ranked = rank_candidates(candidate_results)
+    ranked_active = rank_candidates(candidate_results)
     selection_csv_path = os.path.join(out_dir, "selection.csv")
-    write_selection_csv(selection_csv_path, ranked)
+    existing_selection = read_selection_csv(selection_csv_path)
+    merged_ranked = merge_selection_results(existing_selection, ranked_active)
+    write_selection_csv(selection_csv_path, merged_ranked)
 
-    best_entry = ranked[0]
+    best_entry = ranked_active[0]
     best_spec = best_entry["spec"]
     print(
-        f"Mô hình được chọn: {best_spec.candidate_id} | "
+        f"Ứng viên được chọn: {best_spec.candidate_id} "
+        f"(form={best_spec.effective_form}, param={format_param(best_spec.param) or '-'}) | "
         f"val_objective={best_entry['val_objective']:.6f} "
         f"(cải thiện TB {best_entry['mean_improvement_pct']:+.2f}%, "
-        f"trung vị {best_entry['median_improvement_pct']:+.2f}%).",
+        f"trung vị {best_entry['median_improvement_pct']:+.2f}%, "
+        f"W/T/L={best_entry['wins_vs_w0']}/{best_entry['ties_vs_w0']}/{best_entry['losses_vs_w0']}).",
         flush=True,
     )
 
@@ -938,7 +1264,9 @@ def run_pipeline(
     # 8. Ghi tệp điểm CSV cho mô hình đã chọn trên val và test (test không bao giờ đọc nhãn).
     scores_root = os.path.join(out_dir, "scores")
     best_raw_val = predict_raw_score(best_model, best_spec.model_type, X_val)
-    best_scores_val = compute_pair_scores(best_raw_val, X_val, best_spec.score_form)
+    best_scores_val = compute_split_pair_scores(
+        best_raw_val, val_ds, best_spec.effective_form, param=best_spec.param
+    )
     val_written = write_split_score_files(scores_root, "val", val_ds, best_scores_val)
 
     test_written = 0
@@ -949,7 +1277,9 @@ def run_pipeline(
         )
         print(f"Đặc trưng test={test_ds['X'].shape} ({'cache' if test_hit else 'mới'}, không đọc nhãn).", flush=True)
         best_raw_test = predict_raw_score(best_model, best_spec.model_type, test_ds["X"])
-        best_scores_test = compute_pair_scores(best_raw_test, test_ds["X"], best_spec.score_form)
+        best_scores_test = compute_split_pair_scores(
+            best_raw_test, test_ds, best_spec.effective_form, param=best_spec.param
+        )
         test_written = write_split_score_files(scores_root, "test", test_ds, best_scores_test)
         test_stats = {
             "num_instances": int(len(test_ds["instance_names"])),
@@ -962,8 +1292,15 @@ def run_pipeline(
     val_pos = int(np.sum(val_ds["y_bin"] == 1))
     val_total = int(val_ds["y_bin"].shape[0])
 
+    top_10 = [
+        _summarize_candidate_entry(item, rank_idx=idx)
+        for idx, item in enumerate(ranked_active[:10], start=1)
+    ]
+    best_per_form = summarize_best_per_form(ranked_active)
+
     summary = {
         "timestamp_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        "grid": grid,
         "chosen": best_spec.to_dict(),
         "val_objective": best_entry["val_objective"],
         "w0_val_objective": 1.0,
@@ -975,6 +1312,8 @@ def run_pipeline(
             "ties_vs_w0": best_entry["ties_vs_w0"],
             "losses_vs_w0": best_entry["losses_vs_w0"],
         },
+        "top_10": top_10,
+        "best_per_form": best_per_form,
         "train_stats": {
             "num_instances": int(len(train_ds["instance_names"])),
             "num_candidate_pairs": train_total,
@@ -1031,6 +1370,12 @@ def build_parser():
     parser.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT, help="Giới hạn thời gian mỗi lần giải (giây)")
     parser.add_argument("--rebuild-features", action="store_true", help="Tính lại cache đặc trưng .npz")
     parser.add_argument(
+        "--grid",
+        choices=("score-forms", "t05"),
+        default="score-forms",
+        help="Lưới ứng viên: 'score-forms' (46 dạng điểm kết hợp savings + mốc T05) hoặc 't05' (16 ứng viên cũ)",
+    )
+    parser.add_argument(
         "--sanity-count",
         type=int,
         default=DEFAULT_SANITY_COUNT,
@@ -1069,6 +1414,7 @@ def main(argv=None):
         sanity_count=args.sanity_count,
         importance_repeats=args.importance_repeats,
         skip_test_scores=args.skip_test_scores,
+        grid=args.grid,
     )
     return 0
 

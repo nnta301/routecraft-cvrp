@@ -138,13 +138,21 @@ Script `experiments/pa1/evaluate.py` chạy so sánh `W0` (`--method cw`),
   tần suất cạnh PyVRP (`freq`, nhãn nhị phân `freq >= 0.5`), lưu/đọc cache
   `features_<split>.npz` và ghi tệp CSV điểm cặp đúng hợp đồng `cw-scores`
   (cặp không phải ứng viên có điểm `0`).
-- `experiments/pa1/train_w4.py`: huấn luyện và chọn trên tập `val` trong lưới
-  16 ứng viên (`HistGradientBoostingClassifier` / `HistGradientBoostingRegressor`,
-  `max_depth` ∈ `{3, 5}`, `max_iter` ∈ `{200, 400}`, `learning_rate=0.1`,
-  `random_state=0`, dạng điểm `p` hoặc `p * s0 / dbar`) bằng cách chạy trực tiếp
-  `routecraft --method cw-scores` với mục tiêu `mean(D / D_W0)` (nhỏ hơn là tốt
-  hơn; hòa chọn cấu hình đơn giản hơn). Tập `test` không được chạm trong quá
-  trình chọn và chỉ xuất tệp điểm cho mô hình thắng cuộc.
+- `experiments/pa1/train_w4.py`: huấn luyện và chọn trên tập `val` bằng cách chạy
+  trực tiếp `routecraft --method cw-scores` với mục tiêu `mean(D / D_W0)` (nhỏ hơn
+  là tốt hơn). Mặc định (`--grid score-forms`) huấn luyện lại hai mô hình tốt nhất
+  (`HistGradientBoostingClassifier` depth 3 iter 200 và `HistGradientBoostingRegressor`
+  depth 5 iter 200, `learning_rate=0.1`, `random_state=0`, `p` chặn về `[0, 1]`)
+  và thử 46 dạng điểm kết hợp với savings cổ điển `s0 / dbar`:
+  - `hybrid_a`: `(s0 / dbar) * (1 + a * p)` với `a ∈ {0.1, 0.25, 0.5, 1, 2, 4, 8}`.
+  - `additive_b`: `s0 / dbar + b * p` với `b ∈ {0.05, 0.1, 0.2, 0.5, 1}`.
+  - `sublists_l`: chia các cặp ứng viên đã sắp theo `s0` giảm dần (hòa theo `(i, j)`
+    tăng dần) thành khối kích thước `l ∈ {2, 3, 5, 10, 20, 50}`, điểm `(num_blocks - block) * 2 + p`.
+  - `prune_t`: `s0 / dbar` nếu `p >= t`, ngược lại `s0 / dbar - 1e6`, với `t ∈ {0.01, 0.02, 0.05, 0.1, 0.2}`.
+  Hòa chọn theo thứ tự dạng đơn giản hơn (`prune < sublists < hybrid < additive`),
+  tham số nhỏ hơn, rồi classifier trước regressor; mốc `reg_d5_i200_p_s0` được giữ
+  trong bảng để đối chiếu (có thể chạy lưới 16 ứng viên gốc bằng `--grid t05`).
+  Tập `test` không được chạm trong quá trình chọn và chỉ xuất tệp điểm cho ứng viên thắng cuộc.
 
 ```
 .venv/Scripts/python.exe experiments/pa1/train_w4.py \
@@ -156,9 +164,10 @@ Script `experiments/pa1/evaluate.py` chạy so sánh `W0` (`--method cw`),
 ```
 
 - Đầu ra trong `--out`: `features_<split>.npz`, `val_runs.csv` (ghi và flush
-  ngay từng dòng, chạy lại tự bỏ qua dòng đã `ok`), `selection.csv`, `w4.json`
-  (kèm kết quả kiểm tra sanity `cw-scores == cw` và top 10 độ quan trọng đặc
-  trưng bằng permutation trên `val`), `model.pkl`, và `scores/<split>/<instance>.csv`
+  ngay từng dòng, chạy lại tự bỏ qua dòng đã `ok`), `selection.csv` (gộp và giữ
+  các dòng cũ, kèm cột `form` và `param`), `w4.json` (kèm top 10, tốt nhất từng
+  dạng điểm, kết quả kiểm tra sanity `cw-scores == cw` và top 10 độ quan trọng
+  đặc trưng bằng permutation trên `val`), `model.pkl`, và `scores/<split>/<instance>.csv`
   cho `val` và `test`.
 
 ## Lưu kết quả
