@@ -104,6 +104,57 @@ phí độc lập bằng ma trận khoảng cách của dự án và ghi:
 Tham số tùy chọn: `--splits`, `--limit`, `--seeds`, `--jobs` (tối đa 3),
 `--affinity` (mặt nạ CPU; worker tự hạ ưu tiên `BelowNormal`).
 
+## Tinh chỉnh tham số toàn cục W2 (PA1)
+
+Script `experiments/pa1/tune_w2.py` tìm kiếm ngẫu nhiên một bộ `(lambda, mu, nu)`
+toàn cục tốt nhất cho Clarke–Wright W1 theo mục tiêu `mean(D_t(I) / D_W0(I))`
+(nhỏ hơn là tốt hơn; mỗi lần giải đều phải khả thi):
+
+- Vòng 1: 400 bộ ngẫu nhiên (`default_rng(2026)`, `lambda ~ U[0.1, 2.0]`,
+  `mu, nu ~ U[0, 2.0]`, làm tròn 3 chữ số) cùng hai bộ cố định `W0 = (1, 0, 0)`
+  và `(1, 0.1, 0)` trên 100 instance `train` đầu tiên theo thứ tự tên.
+- Vòng 2: 20 bộ tốt nhất của vòng 1 đánh giá trên toàn bộ 500 instance `train`
+  (hòa chọn `lambda`, rồi `mu`, rồi `nu` nhỏ hơn).
+- Validation: đánh giá bộ được chọn và `W0` trên 100 instance `val`, báo cáo
+  mục tiêu và mức cải thiện trung vị theo từng instance so với `W0`.
+
+```
+.venv/Scripts/python.exe experiments/pa1/tune_w2.py \
+    --instances-dir runtime-output/pa1/instances \
+    --out runtime-output/pa1/w2
+```
+
+Kết quả ghi vào `--out`: `runs.csv` (ghi và flush ngay từng dòng, chạy lại tự
+bỏ qua các dòng đã `ok`) và `w2.json`. Hỗ trợ `--stage1-configs`,
+`--stage1-instances`, `--stage2-top-k`, `--stage2-instances`, `--val-instances`
+để chạy thử nhanh; mặc định chạy tối đa 3 worker, ghim CPU mask `0x540` và mức
+ưu tiên `BelowNormal`.
+
+## Đánh giá các biến thể Clarke–Wright trên tập sinh (PA1)
+
+Script `experiments/pa1/evaluate.py` chạy so sánh `W0` (`--method cw`),
+`W1-grid` (`--method cw-grid`, oracle theo từng instance trên lưới mặc định),
+`W2` (`--method cw --lambda 1.169 --mu 0.165 --nu 1.141`) và tùy chọn `W4`
+(`--method cw-scores --scores <w4-dir>/<split>/<instance>.csv` khi truyền
+`--w4-scores`) trên các tập `val`/`test`:
+
+```
+.venv/Scripts/python.exe experiments/pa1/evaluate.py \
+    --instances runtime-output/pa1/instances \
+    --reference runtime-output/pa1/labels/summary.csv \
+    --out runtime-output/pa1/eval \
+    --splits val test --jobs 3 --affinity 0x540
+```
+
+- Đầu ra trong `--out`: `runs.csv` (ghi và flush từng dòng, chạy lại tự bỏ qua
+  các khóa `(split, instance, method)` đã `ok` — khi bổ sung `--w4-scores` sau
+  này chỉ chạy thêm `W4`), `summary.md` và `summary.json`.
+- Nếu tệp tham chiếu PyVRP chưa có hoặc chưa đủ dòng `ok`, script vẫn tính mọi
+  chỉ số còn lại (tỷ số `D/D_W0`, so sánh cặp, bootstrap 95% CI trung vị với
+  2.000 mẫu `seed=0`, Wilcoxon một phía bỏ hiệu 0 và hiệu chỉnh Holm theo từng
+  split, dòng chỉ báo cổng 1 trên `val`); chạy lại với tệp tham chiếu đầy đủ sẽ
+  tự điền đủ gap mà không giải lại.
+
 ## Lưu kết quả
 
 - Kết quả tạm: `runtime-output/experiments/` (không commit).
