@@ -67,4 +67,4 @@ Quy ước: "đã xác nhận" = đã mở được nguồn (trang web/bản tó
 ## 5. Rủi ro và việc tiếp theo
 1. Tính mới trùng với Legrand 2021: cần tìm bản đầy đủ/liên hệ tác giả trước khi viết kết luận.
 2. Baseline CW tham số mạnh có thể thu hẹp lợi ích của mô hình học; cần tune λ công bằng.
-3. Nhãn từ HGS với tập nhỏ (<100 khách) và A/B/P có phân phối khác bộ X, nguy cơ lệch miền khi huấn luyện/đánh giá.
+3. Nhãn từ PyVRP với tập nhỏ (<100 khách) và A/B/P có phân phối khác bộ X, nguy cơ lệch miền khi huấn luyện/đánh giá.

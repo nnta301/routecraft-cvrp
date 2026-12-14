@@ -33,7 +33,7 @@ Heuristic được khai báo tại `routecraft/nearest_neighbor.hpp`. `solve_nea
 
 Heuristic tạo từng tuyến từ depot nội bộ `0`, luôn chọn khách chưa phục vụ gần nhất còn vừa tải. Khi nhiều khách có cùng khoảng cách, thuật toán chọn khách có `internal_index` nhỏ hơn để cùng input luôn tạo cùng nghiệm. Mỗi tuyến được đóng tại depot `0`; số tuyến là kết quả của thuật toán, không được ấn định trước.
 
-Heuristic không thay thế validator độc lập và không thực hiện Clarke–Wright, 2-opt hoặc relocate.
+Heuristic không thay thế validator độc lập. Ngoài Nearest Neighbor, solver đã có Clarke–Wright (W0, W1, W1-grid); 2-opt và relocate (local search) chưa được triển khai.
 
 ## Kiểm thử baseline Sprint 1
 

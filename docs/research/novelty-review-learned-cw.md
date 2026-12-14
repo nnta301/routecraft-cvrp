@@ -1,5 +1,13 @@
 # Phản biện tính mới: Clarke–Wright với điểm học được
 
+> **Ghi chú cập nhật (14-12-2026).** Các quyết định sau thay thế những đoạn tương ứng trong bản phản biện này; giao thức chuẩn là [experiment-protocol.md](../experiment-protocol.md).
+> - (a) Local search nằm ngoài PA1; tiêu chí "sau 2-opt + relocate + swap" chuyển sang Project 2.
+> - (b) Gap âm chỉ là dấu hiệu lỗi khi m = k (đã sửa theo #56).
+> - (c) W3 (logistic regression) không nằm trong PA1; PA1 so W0, W1, W1-grid, W2, W4 và SubLists (giao thức §4).
+> - (d) Cổng 1 đặt sau tuần 6 của PA1; các mốc "trước tuần 7" và "tuần 5–6" trong bản này được thay bằng mốc đó.
+> - (e) Số instance A, B, P là 73 (loại P-n101-k4), không phải 74.
+> - (f) Nhãn lấy từ PyVRP, không phải HGS.
+
 Ngày 2026-11-26. Trả lời các câu hỏi ở mục 4 của `brief-novelty-learned-cw.md`. **[CKC]** = cần kiểm chứng (suy luận, hoặc trích dẫn theo trí nhớ chưa đối chiếu nguồn).
 
 ## 1. Mức trùng và tuyên bố được phép
@@ -93,7 +101,7 @@ Nhãn: PyVRP phải chạy với đội xe không giới hạn và ma trận kho
 ### 4.4. Báo cáo gap khi số xe tự do
 BKS của A/B/P là tối ưu cho bài toán gắn với k; khi số xe tự do, tối ưu có thể ngắn hơn với nhiều xe hơn, nên gap âm là hợp lệ [CKC: "đúng k" hay "tối đa k" theo từng tập]. Quy ước đề xuất:
 - gap_k = (c − BKS_k)/BKS_k, cho phép âm, kèm số xe m, m − k và tỉ lệ instance có m > k.
-- Gap âm khi m ≤ k là dấu hiệu lỗi (cách làm tròn, định nghĩa k). Trước hết chấm lại lời giải BKS đã công bố bằng validator để xác nhận khớp giá trị BKS.
+- Gap âm khi m = k là dấu hiệu lỗi (cách làm tròn, định nghĩa k). Trước hết chấm lại lời giải BKS đã công bố bằng validator để xác nhận khớp giá trị BKS.
 - gap_free so với REF_free = min(BKS_k, lời giải tốt nhất của PyVRP chạy dài, đội xe tự do, nhiều seed); gọi là "tốt nhất đã biết khi số xe tự do" vì chỉ là cận trên. Dùng PyVRP trên A/B/P để đánh giá không phải rò rỉ, miễn không dùng để huấn luyện hay tune.
 - Kết luận chính dựa trên so sánh theo cặp giữa các phương pháp, không dựa trên gap tuyệt đối.
 
