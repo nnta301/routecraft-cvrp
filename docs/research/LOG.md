@@ -95,3 +95,9 @@
 
 - Sprint 2 đạt mọi tiêu chí; tổng kết ở `docs/sprints/sprint-02.md`.
 - Bước tiếp theo: lập Sprint 3 (bộ sinh instance kiểu X, gán nhãn bằng PyVRP, đặc trưng, W2, W4, SubLists, cổng dừng 1).
+
+## 2026-12-14 — Lập Sprint 3 thu nhỏ cho buổi báo cáo môn
+- Bối cảnh: giảng viên đã duyệt hướng A; báo cáo môn dự kiến khoảng 22–23/12. Chốt PA1 thu nhỏ: 500/100/200 instance sinh, nhãn PyVRP, W2 = một bộ (λ, μ, ν) chung tune trên tập huấn luyện, W4 = gradient boosting của sklearn, Clarke–Wright C++ đọc điểm từ CSV. Không chạy mô hình học trên A/B/P; gác SubLists, PA2, local search.
+- Issue: #60 bộ sinh, #61 nhãn PyVRP, #62 `cw-scores`, #63 W2, #64 W4, #65 đánh giá, #66 tài liệu Sprint 3.
+- Đăng ký: làn 1 làm #60 (nhánh `feat/60-instance-generator`), làn 2 làm #62 (nhánh `feat/62-cw-score-file`), chạy song song (không chung file).
+- Bước tiếp theo: review hai nhánh; làn 1 tiếp #61, làn 2 tiếp #63.

@@ -14,7 +14,7 @@ Hạ tầng thực nghiệm: ma trận khoảng cách dùng chung, dữ liệu C
 
 ## Tiếp theo
 
-Sprint 3: bộ sinh instance kiểu X, gán nhãn cạnh bằng lời giải PyVRP, huấn luyện mô hình (W4), tune trực tiếp (W2), SubLists; cổng dừng sau tuần 6 của PA1. Sau PA1: Clarke–Wright ngẫu nhiên hóa theo điểm học (PA2), rồi time window và local search ở Project 2.
+Sprint 3: bộ sinh instance kiểu X, gán nhãn cạnh bằng lời giải PyVRP, huấn luyện mô hình (W4), tune trực tiếp (W2), SubLists; cổng dừng sau tuần 6 của PA1. Sprint 3 là bản chạy thu nhỏ cho báo cáo môn học, xem [sprint-03.md](sprints/sprint-03.md). Sau PA1: Clarke–Wright ngẫu nhiên hóa theo điểm học (PA2), rồi time window và local search ở Project 2.
 
 ## Sau đó
 
