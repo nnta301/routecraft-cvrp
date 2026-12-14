@@ -130,6 +130,37 @@ Script `experiments/pa1/evaluate.py` chạy so sánh `W0` (`--method cw`),
   split, dòng chỉ báo cổng 1 trên `val`); chạy lại với tệp tham chiếu đầy đủ sẽ
   tự điền đủ gap mà không giải lại.
 
+## Học điểm cạnh Clarke–Wright bằng gradient boosting (W4, PA1)
+
+- `experiments/pa1/features.py`: trích xuất 14 đặc trưng cạnh không thứ nguyên
+  cho mọi cặp khách hàng ứng viên (`1 <= i < j <= n`, `s0 = d0i + d0j - dij > 0`
+  theo khoảng cách `EUC_2D` làm tròn từng cạnh đúng như bộ giải C++), đọc nhãn
+  tần suất cạnh PyVRP (`freq`, nhãn nhị phân `freq >= 0.5`), lưu/đọc cache
+  `features_<split>.npz` và ghi tệp CSV điểm cặp đúng hợp đồng `cw-scores`
+  (cặp không phải ứng viên có điểm `0`).
+- `experiments/pa1/train_w4.py`: huấn luyện và chọn trên tập `val` trong lưới
+  16 ứng viên (`HistGradientBoostingClassifier` / `HistGradientBoostingRegressor`,
+  `max_depth` ∈ `{3, 5}`, `max_iter` ∈ `{200, 400}`, `learning_rate=0.1`,
+  `random_state=0`, dạng điểm `p` hoặc `p * s0 / dbar`) bằng cách chạy trực tiếp
+  `routecraft --method cw-scores` với mục tiêu `mean(D / D_W0)` (nhỏ hơn là tốt
+  hơn; hòa chọn cấu hình đơn giản hơn). Tập `test` không được chạm trong quá
+  trình chọn và chỉ xuất tệp điểm cho mô hình thắng cuộc.
+
+```
+.venv/Scripts/python.exe experiments/pa1/train_w4.py \
+    --instances runtime-output/pa1/instances \
+    --labels runtime-output/pa1/labels \
+    --out runtime-output/pa1/w4 \
+    --exe build/Release/bin/Release/routecraft.exe \
+    --jobs 3 --affinity 0x015
+```
+
+- Đầu ra trong `--out`: `features_<split>.npz`, `val_runs.csv` (ghi và flush
+  ngay từng dòng, chạy lại tự bỏ qua dòng đã `ok`), `selection.csv`, `w4.json`
+  (kèm kết quả kiểm tra sanity `cw-scores == cw` và top 10 độ quan trọng đặc
+  trưng bằng permutation trên `val`), `model.pkl`, và `scores/<split>/<instance>.csv`
+  cho `val` và `test`.
+
 ## Lưu kết quả
 
 - Kết quả tạm: `runtime-output/experiments/` (không commit).
