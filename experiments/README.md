@@ -105,6 +105,31 @@ bỏ qua các dòng đã `ok`) và `w2.json`. Hỗ trợ `--stage1-configs`,
 để chạy thử nhanh; mặc định chạy tối đa 3 worker, ghim CPU mask `0x540` và mức
 ưu tiên `BelowNormal`.
 
+## Đánh giá các biến thể Clarke–Wright trên tập sinh (PA1)
+
+Script `experiments/pa1/evaluate.py` chạy so sánh `W0` (`--method cw`),
+`W1-grid` (`--method cw-grid`, oracle theo từng instance trên lưới mặc định),
+`W2` (`--method cw --lambda 1.169 --mu 0.165 --nu 1.141`) và tùy chọn `W4`
+(`--method cw-scores --scores <w4-dir>/<split>/<instance>.csv` khi truyền
+`--w4-scores`) trên các tập `val`/`test`:
+
+```
+.venv/Scripts/python.exe experiments/pa1/evaluate.py \
+    --instances runtime-output/pa1/instances \
+    --reference runtime-output/pa1/labels/summary.csv \
+    --out runtime-output/pa1/eval \
+    --splits val test --jobs 3 --affinity 0x540
+```
+
+- Đầu ra trong `--out`: `runs.csv` (ghi và flush từng dòng, chạy lại tự bỏ qua
+  các khóa `(split, instance, method)` đã `ok` — khi bổ sung `--w4-scores` sau
+  này chỉ chạy thêm `W4`), `summary.md` và `summary.json`.
+- Nếu tệp tham chiếu PyVRP chưa có hoặc chưa đủ dòng `ok`, script vẫn tính mọi
+  chỉ số còn lại (tỷ số `D/D_W0`, so sánh cặp, bootstrap 95% CI trung vị với
+  2.000 mẫu `seed=0`, Wilcoxon một phía bỏ hiệu 0 và hiệu chỉnh Holm theo từng
+  split, dòng chỉ báo cổng 1 trên `val`); chạy lại với tệp tham chiếu đầy đủ sẽ
+  tự điền đủ gap mà không giải lại.
+
 ## Lưu kết quả
 
 - Kết quả tạm: `runtime-output/experiments/` (không commit).
