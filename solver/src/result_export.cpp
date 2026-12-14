@@ -97,6 +97,9 @@ std::string serialize_solution_json(
         output << "  \"parameters\": {\"lambda\": " << format_number(method.lambda)
                << ", \"mu\": " << format_number(method.mu)
                << ", \"nu\": " << format_number(method.nu) << "},\n";
+    } else if (method.name == "cw-scores") {
+        output << "  \"parameters\": {\"scores_file\": \""
+               << escape_json(method.scores_file.value_or("")) << "\"},\n";
     }
     if (method.name == "cw-grid" && method.grid) {
         output << "  \"grid\": {\"lambda\": " << format_range(method.grid->lambda)
@@ -151,6 +154,8 @@ std::string serialize_solution_txt(
         output << "Parameters: lambda=" << format_number(method.lambda)
                << ", mu=" << format_number(method.mu)
                << ", nu=" << format_number(method.nu) << "\n";
+    } else if (method.name == "cw-scores") {
+        output << "Parameters: scores_file=" << method.scores_file.value_or("") << "\n";
     }
     if (method.name == "cw-grid" && method.grid) {
         output << "Grid configurations: " << method.configurations << "\n";

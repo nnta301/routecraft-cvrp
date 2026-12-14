@@ -4,6 +4,7 @@ add_library(routecraft_core STATIC
     src/distance.cpp
     src/nearest_neighbor.cpp
     src/result_export.cpp
+    src/score_file.cpp
     src/validator.cpp
     src/version.cpp
     src/vrp_parser.cpp
