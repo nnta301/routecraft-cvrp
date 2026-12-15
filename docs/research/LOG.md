@@ -147,3 +147,8 @@
 - Bộ chọn (kNN k = 20, K = 64, 11 đặc trưng, chọn bằng CV 5 phần trên train): top-1 R 0,9940, trung vị hơn W2 0,000% (46/10/44); top-3 0,9890 ≈ danh mục k = 3. Theo lớp sinh 0,9983; chuyển từ instance gần nhất 1,0017; từ instance ngẫu nhiên 1,0077.
 - Mặt đáp ứng gồ ghề: trung bình R quanh điểm oracle (±0,1) là 0,9938, kém oracle 2%. Phần lớn khoảng trống tới oracle là may mắn theo điểm, khó dự đoán từ đặc trưng; cùng ngân sách, danh mục tĩnh tốt hơn bộ chọn.
 - Đã khóa: danh mục k = 3 (1; 0; 0), (1,5; 0,4; 0), (1,4; 0; 1,3); k = 10 và bộ chọn trong `runtime-output/pa1/portfolio/locked.json` của làn 2.
+
+## 2026-12-15 — W2 + κ·p (#80)
+- Làn 1, nhánh `feat/80-w2-kappa`, commit `ec664de`: `experiments/pa1/w2_kappa.py`, `experiments/results/pa1-w2-kappa.{csv,md}`. κ = 0 khớp W2 100/100.
+- Tập kiểm định: κ = 0,1 tốt nhất (D/D_W0 0,9950; trung bình hơn W2 0,22%, trung vị 0,08%, 55/6/39, Wilcoxon p = 0,071); κ = 0,05 kém W2 0,08%; κ ≥ 0,2 kém hơn rõ. Qua tiêu chí dừng 0,1% (trung bình), nhưng sát ngưỡng và không đơn điệu theo κ: có thể là nhiễu chọn trên val. Đã khóa κ = 0,1, file điểm test có sẵn, chưa chạy test.
+- Bước tiếp theo: T12 chạy test một lần với mọi cấu hình đã khóa (W0, W2, W4, W2 + 0,1·p, danh mục k = 3/10, bộ chọn top-1/top-3, oracle), đo thời gian Release khi làn kia nghỉ.
