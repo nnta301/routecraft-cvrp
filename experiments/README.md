@@ -221,6 +221,25 @@ và hai pha `two_phase_{0.5,0.8,0.9}`; tự kiểm chứng đồng nhất thức
 - Bảng tổng hợp và kết luận thăm dò sau Cổng 1 được lưu tại
   `experiments/results/pa1-diagnosis.{csv,md}`.
 
+## Ma trận chi phí trên lưới W1 (PA1)
+
+Script `experiments/pa1/grid_matrix.py` chạy `routecraft solve --method cw-grid --grid-out`
+trên toàn bộ instance trong các split (`train`, `val`, `test`) để ghi chi phí mọi cấu hình
+`(lambda, mu, nu)` của lưới mặc định (8.820 cấu hình) ra `<out>/<split>/<instance>.csv`
+(ghi qua tệp tạm rồi đổi tên nguyên tử; chạy lại tự bỏ qua tệp đã đủ 8.821 dòng), sau đó
+ghép thành `<out>/matrix.npz` (`instances`, `splits`, `params` 8820×3 float64 kiểm tra trùng
+khớp trên mọi tệp, `cost` N×8820 int64, `routes` N×8820 int16) và `<out>/manifest.csv`:
+
+```
+.venv/Scripts/python.exe experiments/pa1/grid_matrix.py \
+    --instances runtime-output/pa1/instances \
+    --out runtime-output/pa1/grid \
+    --jobs 3 --affinity 0x540
+```
+
+Truyền thêm `--verify-eval runtime-output/pa1/eval/runs.csv` để đối chiếu `matrix.npz` với
+`W1-grid`, `W0` và chạy lại ngẫu nhiên `--method cw`, ghi kết quả ra `<out>/verify.txt`.
+
 ## Lưu kết quả
 
 - Kết quả tạm: `runtime-output/experiments/` (không commit).

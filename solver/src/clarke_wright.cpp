@@ -230,7 +230,8 @@ void validate_clarke_wright_grid(const ClarkeWrightGrid& grid) {
 
 ClarkeWrightGridResult solve_clarke_wright_w1_grid(
     const Instance& instance,
-    const ClarkeWrightGrid& grid) {
+    const ClarkeWrightGrid& grid,
+    bool record_entries) {
     validate_clarke_wright_grid(grid);
     const std::size_t lambda_count = axis_count(grid.lambda, "lambda");
     const std::size_t mu_count = axis_count(grid.mu, "mu");
@@ -261,6 +262,9 @@ ClarkeWrightGridResult solve_clarke_wright_w1_grid(
     const std::vector<Candidate> original_order = candidates;
 
     ClarkeWrightGridResult best;
+    if (record_entries) {
+        best.entries.reserve(lambda_count * mu_count * nu_count);
+    }
     Distance best_distance = 0;
     std::size_t best_routes = 0;
     std::size_t done = 0;
@@ -283,11 +287,15 @@ ClarkeWrightGridResult solve_clarke_wright_w1_grid(
                 std::sort(candidates.begin(), candidates.end(), candidate_before);
                 Solution solution = merge_routes(instance, candidates);
                 const Distance total = solution_distance(instance, solution);
+                const std::size_t route_count = solution.routes.size();
+                if (record_entries) {
+                    best.entries.push_back(ClarkeWrightGridEntry{parameters, total, route_count});
+                }
                 ++done;
                 if (done == 1 || total < best_distance ||
-                    (total == best_distance && solution.routes.size() < best_routes)) {
+                    (total == best_distance && route_count < best_routes)) {
                     best_distance = total;
-                    best_routes = solution.routes.size();
+                    best_routes = route_count;
                     best.solution = std::move(solution);
                     best.best_parameters = parameters;
                 }
