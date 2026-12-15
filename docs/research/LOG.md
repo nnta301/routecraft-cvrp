@@ -152,3 +152,14 @@
 - Làn 1, nhánh `feat/80-w2-kappa`, commit `ec664de`: `experiments/pa1/w2_kappa.py`, `experiments/results/pa1-w2-kappa.{csv,md}`. κ = 0 khớp W2 100/100.
 - Tập kiểm định: κ = 0,1 tốt nhất (D/D_W0 0,9950; trung bình hơn W2 0,22%, trung vị 0,08%, 55/6/39, Wilcoxon p = 0,071); κ = 0,05 kém W2 0,08%; κ ≥ 0,2 kém hơn rõ. Qua tiêu chí dừng 0,1% (trung bình), nhưng sát ngưỡng và không đơn điệu theo κ: có thể là nhiễu chọn trên val. Đã khóa κ = 0,1, file điểm test có sẵn, chưa chạy test.
 - Bước tiếp theo: T12 chạy test một lần với mọi cấu hình đã khóa (W0, W2, W4, W2 + 0,1·p, danh mục k = 3/10, bộ chọn top-1/top-3, oracle), đo thời gian Release khi làn kia nghỉ.
+
+## 2026-12-15 — Đăng ký chạy test một lần (#83)
+- PR #82 (#80) đã merge. Đăng ký `T12-final-test` (#83, làn 1, nhánh `feat/83-final-test`): test 200 instance, đúng một lần, với cấu hình đã khóa: W0, W2, W4, oracle (dùng lại kết quả T07), W2 + 0,1·p, danh mục k = 3 và k = 10, bộ chọn kNN top-1 và top-3. Holm gộp theo nhóm so với W2 và nhóm so với W0. Đo thời gian Release, làn 2 nghỉ.
+
+## 2026-12-15 — Kết quả tập kiểm tra (một lần) (#83)
+- Làn 1, nhánh `feat/83-final-test`, commit `ee9fde4`: `experiments/pa1/final_test.py`, `experiments/results/pa1-final-test.{csv,md}`. 200 instance test, cấu hình đã khóa; thời gian Release (không tính khởi động tiến trình), làn 2 nghỉ.
+- D/D_W0 trung bình (gap so với PyVRP): W0 1 (5,24%), W2 0,9989 (5,11%), W4 1,0006 (5,28%), W2 + 0,1·p 1,0008 (5,29%), danh mục k = 3 0,9893 (4,09%), k = 10 0,9837 (3,49%), bộ chọn top-1 0,9992, top-3 0,9930, oracle 0,9778 (2,85%).
+- So với W2 (Holm): danh mục k = 3 trung vị Δ −0,37%, 130/29/41, p = 4e−14; k = 10 −0,81%, 160/22/18, p = 2e−26, đóng 72% khoảng trống W2 → oracle với 1,6 ms; bộ chọn top-3 −0,13%, p = 2e−7. W4, W2 + 0,1·p, bộ chọn top-1 không hơn W2 (p = 1). Lợi của κ = 0,1 trên val không lặp lại trên test: đúng là nhiễu chọn.
+- Thời gian trung vị: W0/W2 0,15 ms; W4 8,6 ms (gồm đặc trưng, suy luận); danh mục k = 10 1,6 ms; oracle 671 ms.
+- Đối chiếu ma trận: 3/2.000 lần giải danh mục lệch do tham số trong `locked.json` làm tròn khác giá trị lưới 1 ULP (best-of-10 lệch 1/200 instance); đã ghi trong file kết quả.
+- Kết luận cho báo cáo: điểm học từ nhãn cạnh không hơn savings tham số đã tune (Cổng 1 không đạt, test xác nhận); với n < 100, chạy vài bộ tham số cố định rẻ và tốt hơn rõ rệt (tiêu chí 2 của giao thức).

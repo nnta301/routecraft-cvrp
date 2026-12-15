@@ -283,3 +283,15 @@ Script `experiments/pa1/w2_kappa.py` tái lập công thức savings tham số h
 ```
 
 Bảng kết quả thăm dò trên `val` và phán quyết so với tiêu chí dừng lưu tại `experiments/results/pa1-w2-kappa.{csv,md}`.
+
+## Đánh giá chốt tập kiểm tra `test` (PA1)
+
+Script `experiments/pa1/final_test.py` thực hiện đợt đánh giá chốt duy nhất trên 200 instance tập `test` cho toàn bộ cấu hình đã đóng băng trên `train`/`val` (`W0`, `W2`, `W4`, `W1-grid` tái sử dụng từ `eval-final/runs.csv`; chạy `W2 + 0.1·p` qua `cw-scores`; chạy 10 cấu hình danh mục `portfolio_k3`/`portfolio_k10` qua `cw` và đối chiếu với `matrix.npz`; trích xuất 11 đặc trưng qua `portfolio.py` và dự đoán `selector_top1`/`selector_top3`), kèm pha đo thời gian tuần tự trên bản build Release (`--jobs 1`, ghim `0x15` và `BelowNormal`, không tính thời gian khởi động tiến trình):
+
+```
+.venv/Scripts/python.exe experiments/pa1/final_test.py --phase quality --jobs 3 --affinity 0x15
+.venv/Scripts/python.exe experiments/pa1/final_test.py --phase timing --jobs 1 --affinity 0x15
+.venv/Scripts/python.exe experiments/pa1/final_test.py --phase summarize --affinity 0x15
+```
+
+Kết quả chốt theo từng `instance × method` và báo cáo tổng hợp (so sánh cặp vs `W2`/`W0` có hiệu chỉnh Holm riêng, phân tách theo tam phân vị `n`, `depot_mode`, `customer_mode` và bảng thời gian Release) được lưu tại `experiments/results/pa1-final-test.{csv,md}`.
