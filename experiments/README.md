@@ -214,6 +214,27 @@ khớp trên mọi tệp, `cost` N×8820 int64, `routes` N×8820 int16) và `<ou
 Truyền thêm `--verify-eval runtime-output/pa1/eval/runs.csv` để đối chiếu `matrix.npz` với
 `W1-grid`, `W0` và chạy lại ngẫu nhiên `--method cw`, ghi kết quả ra `<out>/verify.txt`.
 
+## Danh mục tĩnh và bộ chọn cấu hình theo instance (PA1)
+
+Script `experiments/pa1/portfolio.py` đọc ma trận chi phí `matrix.npz` (loại bỏ ngay các hàng
+ngoài `train`/`val`), xây dựng danh mục tĩnh `k = 1..128` bằng chọn tham lam tiến trên `train`
+(bắt đầu từ `W0 = (1, 0, 0)`, phá hòa theo chỉ số cột nhỏ nhất), huấn luyện và chọn bộ chọn cấu
+hình theo instance (`kNN` và `HistGradientBoostingRegressor` trên 11 đặc trưng `.vrp`, 5-fold CV
+`seed = 0` trên `train` cho `K ∈ {16, 32, 64, 128}`), đồng thời thực hiện phân tích khả năng dự
+đoán (theo lớp, chuyển giao NN/ngẫu nhiên, độ bền vững láng giềng `±0,1` quanh oracle):
+
+```
+.venv/Scripts/python.exe experiments/pa1/portfolio.py \
+    --matrix runtime-output/pa1/grid/matrix.npz \
+    --instances runtime-output/pa1/instances \
+    --manifest runtime-output/pa1/instances/manifest.csv \
+    --eval-runs runtime-output/pa1/eval/runs.csv \
+    --out runtime-output/pa1/portfolio --jobs 3 --affinity 0x540
+```
+
+Đầu ra trong `--out`: `curve.csv`, `selector_cv.csv`, `val_rows.csv`, `summary.md`, `locked.json`
+(đóng băng danh mục `k = 3`, `k = 10`, thứ tự 128 cấu hình và đặc tả bộ chọn) và `selector.pkl`.
+
 ## Lưu kết quả
 
 - Kết quả tạm: `runtime-output/experiments/` (không commit).
