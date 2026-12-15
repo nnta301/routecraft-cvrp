@@ -2,7 +2,7 @@
 
 ## Trạng thái
 
-Đang thực hiện (bắt đầu 14-12-2026). Mốc: buổi báo cáo môn, dự kiến khoảng 22–23/12/2026.
+Xong phần thực nghiệm (14–15/12/2026). Còn lại: soạn báo cáo và slide cho buổi báo cáo môn, dự kiến khoảng 22–23/12/2026.
 
 ## Bối cảnh
 
@@ -43,7 +43,51 @@ Có bảng so sánh W0, W1-grid, W2 và W4 trên tập kiểm tra sinh, kèm ch�
 
 ## Tiêu chí hoàn thành
 
-- [ ] 800 instance sinh tái lập được từ seed; nhãn PyVRP cho cả ba tập.
-- [ ] `cw-scores` có test, cho cùng kết quả với `cw` khi điểm bằng savings gốc.
-- [ ] W2 và W4 được chọn chỉ dựa trên tập huấn luyện và kiểm định.
-- [ ] Bảng kết quả trên tập kiểm tra sinh được commit ở `experiments/results/` theo quy ước của `data/README.md`, ghi rõ đây là kết quả sơ bộ, quy mô thu nhỏ.
+- [x] 800 instance sinh tái lập được từ seed; nhãn PyVRP cho cả ba tập.
+- [x] `cw-scores` có test, cho cùng kết quả với `cw` khi điểm bằng savings gốc.
+- [x] W2 và W4 được chọn chỉ dựa trên tập huấn luyện và kiểm định.
+- [x] Bảng kết quả trên tập kiểm tra sinh được commit ở `experiments/results/` theo quy ước của `data/README.md`, ghi rõ đây là kết quả sơ bộ, quy mô thu nhỏ.
+
+## Kết quả
+
+Toàn bộ là kết quả sơ bộ ở quy mô thu nhỏ. Tham chiếu gap là PyVRP chạy ngắn 3 seed, không phải tối ưu.
+
+| Việc | PR | Kết quả |
+| --- | --- | --- |
+| Đánh giá W0/W1-grid/W2/W4 | [#76](https://github.com/nnta301/routecraft-cvrp/pull/76) | [pa1-scaled](../../experiments/results/pa1-scaled.md): Cổng 1 không đạt (W4 so với W2 trên val: trung vị Δ 0,000%) |
+| Ma trận chi phí trên lưới W1 | [#77](https://github.com/nnta301/routecraft-cvrp/pull/77) | `cw-grid --grid-out`, 800 × 8.820 |
+| Chẩn đoán W4 | [#79](https://github.com/nnta301/routecraft-cvrp/pull/79) | [pa1-diagnosis](../../experiments/results/pa1-diagnosis.md): AUC 0,977 nhưng precision@(n − m) 0,58; CW cần khoảng 0,9 trở lên |
+| Danh mục và bộ chọn (thăm dò sau Cổng 1) | [#81](https://github.com/nnta301/routecraft-cvrp/pull/81) | [pa1-portfolio](../../experiments/results/pa1-portfolio.md) |
+| W2 + κ·p (thăm dò) | [#82](https://github.com/nnta301/routecraft-cvrp/pull/82) | [pa1-w2-kappa](../../experiments/results/pa1-w2-kappa.md): lợi trên val không lặp lại trên test |
+| Tập kiểm tra một lần | [#84](https://github.com/nnta301/routecraft-cvrp/pull/84) | [pa1-final-test](../../experiments/results/pa1-final-test.md) |
+| Kiểm tra bổ sung, hình | [#89](https://github.com/nnta301/routecraft-cvrp/pull/89), [#90](https://github.com/nnta301/routecraft-cvrp/pull/90) | [pa1-portfolio-checks](../../experiments/results/pa1-portfolio-checks.md), [pa1-abp-portfolio](../../experiments/results/pa1-abp-portfolio.md) |
+
+Tập kiểm tra sinh (200 instance), D/D_W0 trung bình:
+
+- W2 0,9989; W4 1,0006; W2 + 0,1·p 1,0008. W4 không hơn W2: trung vị Δ +0,10%, CI [−0,04%; +0,23%].
+- Danh mục 10 bộ tham số cố định: 0,9837, tốt hơn W2 với trung vị 0,81% (160/22/18), trong 1,6 ms; đóng 72% khoảng trống tới oracle W1-grid (0,9778). Danh mục tốt hơn tập con ngẫu nhiên cùng cỡ.
+- Bộ chọn tham số theo đặc trưng instance (top-1) không hơn W2.
+
+Trên A/B/P (ngoài miền, chỉ mô tả), gap trung bình: W0 5,42%, W2 4,58%, danh mục k = 10 3,00%, W1-grid 2,00%.
+
+Câu chuyện và giới hạn khi trình bày: [report-story-pa1](../research/report-story-pa1.md).
+
+## Tổng kết
+
+### Điều làm tốt
+
+- Cổng 1 và quy tắc chọn được chốt trước. Các cấu hình sau Cổng 1 được đăng ký trong LOG trước khi chạy, và test chỉ chạy một lần.
+- Chẩn đoán loại trừ được lỗi đường ống bằng một bổ đề kiểm được: cạnh nghiệm PyVRP xếp trước cho lại đúng chi phí PyVRP trên 100/100 instance.
+- Ma trận chi phí tính một lần cho phép thử danh mục, bộ chọn và đối chứng ngẫu nhiên mà không cần chạy lại solver.
+
+### Trở ngại hoặc khó khăn
+
+- AUC cao làm tưởng W4 tốt; chỉ thấy vấn đề khi đo trực tiếp quãng đường.
+- Lợi của κ = 0,1 trên val là nhiễu chọn, không lặp lại trên test.
+- Tham số làm tròn khi ghi file khóa lệch giá trị lưới một ULP, gây 3/2.000 lần giải khác ma trận.
+
+### Bài học
+
+- Với thủ tục ghép tham lam, đánh giá mô hình bằng precision ở đầu danh sách hoặc chính quãng đường, không bằng AUC gộp.
+- Tín hiệu yếu trên val (p ≈ 0,07, không đơn điệu theo tham số) không đáng tin; cần test một lần để xác nhận.
+- Ghi tham số dưới dạng chỉ số lưới, không dưới dạng số thực đã làm tròn.

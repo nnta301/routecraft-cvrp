@@ -183,3 +183,7 @@
 - Làn 1, nhánh `feat/88-abp-figures`, commit `d077892` + sửa `6ce939a`: `experiments/results/pa1-abp-portfolio.{csv,md}`, hình `pa1-precision`, `pa1-instance`.
 - A/B/P (73 instance, so với BKS; ngoài miền, chỉ mô tả, danh mục chọn trên train sinh, không chỉnh): gap trung bình W0 5,42%, W2 4,58%, danh mục k = 3 3,88%, k = 10 3,00%, W1-grid 2,00%. k = 10 so với W2: 60/11/2, trung vị Δ −1,13%. W0 khớp baseline cũ 73/73.
 - Review hình: bản đầu chọn instance cực đoan (W2/W4 +19% so với W0, danh mục = W0) và ghi "nhãn tối ưu" cho cạnh của nghiệm PyVRP; đã sửa: instance điển hình theo quy tắc cố định (G-test-0094-n49-k13, danh mục −1,35% so với W0), vẽ 16 cạnh dương giả của W4, bỏ chữ "tối ưu".
+
+## 2026-12-15 — Đóng phần thực nghiệm Sprint 3
+- `docs/sprints/sprint-03.md`: tiêu chí hoàn thành đều đạt; thêm bảng kết quả theo PR và tổng kết. Commit cùng brief và kết quả phản biện câu chuyện (`brief-report-story-pa1.md`, `report-story-pa1.md`).
+- Bước tiếp theo: soạn báo cáo và slide (khoảng 13 slide, theo dàn ý ở `report-story-pa1.md` mục 6; hình ở `experiments/results/figures/`), trước 20–21/12.
