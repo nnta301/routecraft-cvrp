@@ -195,6 +195,32 @@ Script `experiments/pa1/evaluate.py` chạy so sánh `W0` (`--method cw`),
   đặc trưng bằng permutation trên `val`), `model.pkl`, và `scores/<split>/<instance>.csv`
   cho `val` và `test`.
 
+## Chẩn đoán thứ tự ghép theo điểm cạnh W4 (PA1, tập `val`)
+
+Script `experiments/pa1/diagnose_w4.py` chẩn đoán trên 100 instance `val` lý do
+xác suất cạnh `p` có AUC cao nhưng cho thứ tự ghép Clarke–Wright kém hơn `W0`
+(kiểm tra chỉ số qua `best_edges`, thang nhiễu `freq_sigma_{0,0.1,0.2,0.3}`,
+đối chứng nhiễu đều `s0_unif`, thứ tự khoảng cách `neg_dist`, `p_only`, `w4_best`
+và hai pha `two_phase_{0.5,0.8,0.9}`; tự kiểm chứng đồng nhất thức
+`D = Σ 2·d0i − Σ s0` trên mọi lượt giải và hỗ trợ resume theo `(variant, seed, instance)`):
+
+```
+.venv/Scripts/python.exe experiments/pa1/diagnose_w4.py \
+    --instances runtime-output/pa1/instances \
+    --labels runtime-output/pa1/labels \
+    --w4-dir runtime-output/pa1/w4 \
+    --eval-runs runtime-output/pa1/eval-final/runs.csv \
+    --out runtime-output/pa1/diag \
+    --exe build/Release/bin/Release/routecraft.exe \
+    --jobs 3 --affinity 0x15
+```
+
+- Đầu ra trong `--out`: `runs.csv` (ghi và flush ngay từng lượt chạy),
+  `metrics.csv` (theo `variant × instance`), `fig1_points.csv` (dữ liệu vẽ
+  `D/D_W0` theo `precision@(n − m)`), `summary.md` và `summary.json`.
+- Bảng tổng hợp và kết luận thăm dò sau Cổng 1 được lưu tại
+  `experiments/results/pa1-diagnosis.{csv,md}`.
+
 ## Ma trận chi phí trên lưới W1 (PA1)
 
 Script `experiments/pa1/grid_matrix.py` chạy `routecraft solve --method cw-grid --grid-out`

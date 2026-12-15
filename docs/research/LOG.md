@@ -126,3 +126,14 @@
 - Tập kiểm định: gap so với PyVRP (trung bình) W0 5,38%, W2 5,06%, W4 5,03%, oracle W1-grid 2,59%. W4 so với W2: trung vị Δ 0,000%, 48/6/46, Holm p = 0,78. Cổng 1: không đạt.
 - Tập kiểm tra (một lần): W0 5,24%, W2 5,11%, W4 5,28%, W1-grid 2,85%; D/D_W0: W2 0,9989, W4 1,0006, W1-grid 0,9778. W4 so với W2: trung vị Δ +0,104%, 88/5/107, Holm p = 1.
 - Bước tiếp theo: T09 chẩn đoán (#75) trên làn 1; T08 ma trận lưới (#74) đang chạy trên làn 2.
+
+## 2026-12-15 — Ma trận chi phí trên lưới W1 (#74); đăng ký danh mục và bộ chọn (#78)
+- PR #77 (làn 2, nhánh `feat/74-grid-matrix`) đã merge: `cw-grid --grid-out`, `experiments/pa1/grid_matrix.py`. Ma trận 800 × 8.820 trong `runtime-output/pa1/grid/matrix.npz` của làn 2 (4,5 phút). Kiểm: giá trị nhỏ nhất theo hàng khớp W1-grid 300/300, cột (1, 0, 0) khớp W0 300/300, 5/5 lần chạy lại `cw` khớp.
+- Đăng ký `T10-portfolio-selector` (#78, làn 2, nhánh `feat/78-portfolio-selector`): (d) và (a) đúng quy tắc chốt ở mục 15-12 trên; bộ chọn chọn mô hình, siêu tham số và K ∈ {16, 32, 64, 128} bằng CV 5 phần trên train theo trung bình R của top-1; val đánh giá một lần; không đọc hàng test; khóa cấu hình vào `locked.json`.
+- Song song: làn 1 chạy `T09-diagnose-w4` (#75).
+
+## 2026-12-15 — Chẩn đoán W4 (#75)
+- Làn 1, nhánh `feat/75-diagnose-w4`, commit `f7877d7`: `experiments/pa1/diagnose_w4.py`, `experiments/results/pa1-diagnosis.{csv,md}`. Tập kiểm định, 2.800 lần giải, đồng nhất thức D = Σ 2·d0i − Σ s0 sai số 0.
+- Đường ống đúng: sắp theo cạnh nghiệm PyVRP tốt nhất cho đúng chi phí PyVRP trên 100/100 instance (không cạnh nào có s0 ≤ 0). Không có lỗi lệch chỉ số.
+- CW rất nhạy với lỗi thứ tự: freq thật (σ = 0, precision@(n − m) 0,95) cho D/D_PyVRP 1,011; σ = 0,2 (precision 0,90) đã tệ hơn W0 (D/D_W0 1,027); σ = 0,3 (precision 0,74) cho 1,41. p của W4 có AUC 0,977 nhưng precision@(n − m) chỉ 0,58 (AUC trên cặp 10-NN 0,89): D/D_W0 1,158, gần thứ tự theo −d_ij (1,122).
+- Kết luận: M1–M4 đều có số liệu ủng hộ; quan trọng nhất là M4 (tham lam một lượt không sửa được vài phép ghép sai sớm) và M1 (AUC gộp đo sai chỗ). Chọn mô hình cho CW phải dùng precision@(n − m) theo instance hoặc chính D.
