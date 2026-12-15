@@ -178,3 +178,8 @@
 - Cùng ngân sách với W4 (k = 56, 8,5 ms): danh mục R 0,9799, trung vị Δ so với W4 −1,48% [−1,67; −1,23], 177/3/20. Theo tiêu chí 2 (mô tả): chạy nhiều bộ tham số tốt hơn W4 rõ.
 - W4 so với W2 trên test: trung vị Δ +0,104% [−0,038; +0,232], ngưỡng −0,5% nằm ngoài CI; kiểm định dấu hai phía p = 0,197 (không nói "kém hơn").
 - Mặt đáp ứng: trúng trong ±0,1 quanh oracle chỉ thu 15% (val) và 16% (test) khoảng trống W2 → oracle.
+
+## 2026-12-15 — Danh mục trên A/B/P (mô tả) và hình minh họa (#88)
+- Làn 1, nhánh `feat/88-abp-figures`, commit `d077892` + sửa `6ce939a`: `experiments/results/pa1-abp-portfolio.{csv,md}`, hình `pa1-precision`, `pa1-instance`.
+- A/B/P (73 instance, so với BKS; ngoài miền, chỉ mô tả, danh mục chọn trên train sinh, không chỉnh): gap trung bình W0 5,42%, W2 4,58%, danh mục k = 3 3,88%, k = 10 3,00%, W1-grid 2,00%. k = 10 so với W2: 60/11/2, trung vị Δ −1,13%. W0 khớp baseline cũ 73/73.
+- Review hình: bản đầu chọn instance cực đoan (W2/W4 +19% so với W0, danh mục = W0) và ghi "nhãn tối ưu" cho cạnh của nghiệm PyVRP; đã sửa: instance điển hình theo quy tắc cố định (G-test-0094-n49-k13, danh mục −1,35% so với W0), vẽ 16 cạnh dương giả của W4, bỏ chữ "tối ưu".

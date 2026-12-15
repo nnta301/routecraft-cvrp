@@ -296,6 +296,19 @@ Script `experiments/pa1/final_test.py` thực hiện đợt đánh giá chốt d
 
 Kết quả chốt theo từng `instance × method` và báo cáo tổng hợp (so sánh cặp vs `W2`/`W0` có hiệu chỉnh Holm riêng, phân tách theo tam phân vị `n`, `depot_mode`, `customer_mode` và bảng thời gian Release) được lưu tại `experiments/results/pa1-final-test.{csv,md}`.
 
+## Đánh giá danh mục đã khóa trên CVRPLIB A/B/P (mô tả) và hình minh họa PA1
+
+- Script `experiments/pa1/abp_portfolio.py` áp dụng danh mục tham số đã khóa trên tập `train` sinh (`k = 3`, `k = 10`, đọc tọa độ `float64` chính xác từ `matrix.npz` để tránh lệch 1-ULP) cùng `W0`, `W2` lên 73 instance CVRPLIB A/B/P (ngoài miền, chỉ mô tả; đối chiếu `W0` khớp 73/73 với `baseline-nn-cw.csv` và sao chép `W1-grid` từ `w1-grid.csv`), đồng thời thống kê cơ cấu thắng cuộc của 10 cấu hình trên các hàng `test` của `matrix.npz`.
+- Script `experiments/pa1/figures.py` vẽ hai hình minh họa bằng `matplotlib` (`Agg`, PNG 150 dpi và SVG): `experiments/results/figures/pa1-precision.{png,svg}` (`D/D_W0` theo `precision@(n − m)` từ dữ liệu chẩn đoán `val`) và `experiments/results/figures/pa1-instance.{png,svg}` (bố cục 2 × 2 tuyến đường của `W0`, `W2`, `W4`, `portfolio k = 10` trên một instance `test` có `depot_mode = E` hoặc `customer_mode = C` và `n ≤ 60` với hiệu `D_W4 − D_port10` lớn nhất).
+
+```
+.venv/Scripts/python.exe experiments/pa1/abp_portfolio.py --jobs 3 --affinity 0x15
+.venv/Scripts/python.exe experiments/pa1/figures.py --affinity 0x15
+.venv/Scripts/python.exe experiments/pa1/abp_portfolio.py --write-md-only --affinity 0x15
+```
+
+Kết quả và bảng tổng hợp lưu tại `experiments/results/pa1-abp-portfolio.{csv,md}`.
+
 ## Kiểm tra độ bền vững bổ sung cho danh mục tham số (PA1)
 
 Script `experiments/pa1/portfolio_checks.py` thực hiện 3 kiểm tra độ bền vững bổ sung trực tiếp trên ma trận chi phí `matrix.npz` và kết quả chốt `experiments/results/pa1-final-test.csv` (không tinh chỉnh lại; số liệu trên `test` chỉ mang tính mô tả): (1) đối chứng 200 danh mục ngẫu nhiên chứa `W0` và đường cong `k`–chất lượng–thời gian cho `k ∈ {1, 2, 3, 5, 10, 20, 50, 128}` kèm mốc ngang ngân sách thời gian `W4` (`k = 56`), (2) khoảng tin cậy bootstrap 95% (2.000 mẫu, `seed = 0`) cho `mean D/D_W0` và trung vị `Δ vs W2` cùng kiểm định dấu nhị thức hai phía chính xác cho `W4 vs W2`, và (3) phân tích bề mặt đáp ứng láng giềng `±0,1` quanh oracle kèm 2 cặp hình PNG/SVG:
