@@ -10,17 +10,21 @@
 #include <cmath>
 #include <cstdlib>
 #include <filesystem>
+#include <fstream>
 #include <functional>
+#include <iomanip>
 #include <iostream>
+#include <locale>
 #include <stdexcept>
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 namespace {
 
 void print_help(std::ostream& stream) {
-    stream << "Cách dùng: routecraft [--help|-h|--version] | solve --input <file.vrp> --method nn|cw|cw-grid|cw-scores [--lambda L] [--mu M] [--nu N] [--grid-lambda S:E:STEP] [--grid-mu S:E:STEP] [--grid-nu S:E:STEP] [--scores <file.csv>] --format json|txt\n"
+    stream << "Cách dùng: routecraft [--help|-h|--version] | solve --input <file.vrp> --method nn|cw|cw-grid|cw-scores [--lambda L] [--mu M] [--nu N] [--grid-lambda S:E:STEP] [--grid-mu S:E:STEP] [--grid-nu S:E:STEP] [--grid-out <file.csv>] [--scores <file.csv>] --format json|txt\n"
            << "\n"
            << "Lệnh:\n"
            << "  --help, -h   Hiển thị hướng dẫn này.\n"
@@ -29,7 +33,7 @@ void print_help(std::ostream& stream) {
            << "\n"
            << "--lambda, --mu, --nu (mặc định 1, 0, 0) chỉ dùng với --method cw.\n"
            << "cw-grid chạy cả lưới W1 trong một tiến trình và xuất nghiệm tốt nhất; --grid-lambda, --grid-mu, --grid-nu\n"
-           << "(dạng START:STOP:STEP, mặc định 0.1:2:0.1, 0:2:0.1, 0:2:0.1) chỉ dùng với --method cw-grid.\n"
+           << "(dạng START:STOP:STEP, mặc định 0.1:2:0.1, 0:2:0.1, 0:2:0.1) và --grid-out <file.csv> chỉ dùng với --method cw-grid.\n"
            << "cw-scores chạy Clarke–Wright theo thứ tự điểm cặp đọc từ file CSV; --scores <file.csv> bắt buộc và chỉ dùng với --method cw-scores.\n"
            << "--format nhận json hoặc txt.\n";
 }
@@ -58,6 +62,30 @@ int usage_error(std::string_view message) {
     return 2;
 }
 
+// Ghi chi phí từng bộ tham số của lưới W1 ra CSV (kết thúc dòng LF, độ chính xác 17 chữ số có nghĩa).
+void write_grid_csv(
+    const std::string& path,
+    const std::vector<routecraft::ClarkeWrightGridEntry>& entries) {
+    std::ofstream output(path, std::ios::binary | std::ios::trunc);
+    if (!output.is_open()) {
+        throw std::runtime_error("Không thể mở file để ghi kết quả lưới: " + path);
+    }
+    output.imbue(std::locale::classic());
+    output << std::setprecision(17);
+    output << "lambda,mu,nu,total_distance,num_routes\n";
+    for (const routecraft::ClarkeWrightGridEntry& entry : entries) {
+        output << entry.parameters.lambda << ','
+               << entry.parameters.mu << ','
+               << entry.parameters.nu << ','
+               << entry.total_distance << ','
+               << entry.num_routes << '\n';
+    }
+    output.flush();
+    if (!output) {
+        throw std::runtime_error("Lỗi khi ghi file kết quả lưới: " + path);
+    }
+}
+
 int solve(int argc, char* argv[]) {
     std::string input_path;
     std::string method;
@@ -73,6 +101,8 @@ int solve(int argc, char* argv[]) {
     bool grid_lambda_seen = false;
     bool grid_mu_seen = false;
     bool grid_nu_seen = false;
+    std::string grid_out_path;
+    bool grid_out_seen = false;
     std::string scores_path;
     bool scores_seen = false;
     for (int index = 2; index < argc; index += 2) {
@@ -91,6 +121,9 @@ int solve(int argc, char* argv[]) {
         } else if (option == "--scores" && !scores_seen) {
             scores_seen = true;
             scores_path = value;
+        } else if (option == "--grid-out" && !grid_out_seen) {
+            grid_out_seen = true;
+            grid_out_path = value;
         } else if ((option == "--grid-lambda" && !grid_lambda_seen) ||
                    (option == "--grid-mu" && !grid_mu_seen) ||
                    (option == "--grid-nu" && !grid_nu_seen)) {
@@ -127,6 +160,12 @@ int solve(int argc, char* argv[]) {
     if (method != "cw-grid" && (grid_lambda_seen || grid_mu_seen || grid_nu_seen)) {
         return usage_error("--grid-lambda, --grid-mu, --grid-nu chỉ dùng với --method cw-grid");
     }
+    if (method != "cw-grid" && grid_out_seen) {
+        return usage_error("--grid-out chỉ dùng với --method cw-grid");
+    }
+    if (grid_out_seen && grid_out_path.empty()) {
+        return usage_error("Đường dẫn của --grid-out không được rỗng");
+    }
     if (method != "cw-scores" && scores_seen) {
         return usage_error("--scores chỉ dùng với --method cw-scores");
     }
@@ -147,12 +186,14 @@ int solve(int argc, char* argv[]) {
         routecraft::Solution solution;
         double construction_time_ms = 0.0;
         routecraft::SolutionMethod solution_method{method, parameters.lambda, parameters.mu, parameters.nu};
+        std::vector<routecraft::ClarkeWrightGridEntry> grid_entries;
         if (method == "cw") {
             routecraft::ClarkeWrightResult result = routecraft::solve_clarke_wright_w1(instance, parameters);
             solution = std::move(result.solution);
             construction_time_ms = result.construction_time_ms;
         } else if (method == "cw-grid") {
-            routecraft::ClarkeWrightGridResult result = routecraft::solve_clarke_wright_w1_grid(instance, grid);
+            routecraft::ClarkeWrightGridResult result =
+                routecraft::solve_clarke_wright_w1_grid(instance, grid, grid_out_seen);
             solution = std::move(result.solution);
             construction_time_ms = result.construction_time_ms;
             solution_method.lambda = result.best_parameters.lambda;
@@ -160,6 +201,7 @@ int solve(int argc, char* argv[]) {
             solution_method.nu = result.best_parameters.nu;
             solution_method.grid = grid;
             solution_method.configurations = result.configurations;
+            grid_entries = std::move(result.entries);
         } else if (method == "cw-scores") {
             const routecraft::PairScoreTable score_table =
                 routecraft::load_pair_scores_csv(scores_path, instance.nodes.size());
@@ -184,6 +226,9 @@ int solve(int argc, char* argv[]) {
             std::cerr << "Lỗi: Nghiệm bị validator từ chối:\n";
             for (const std::string& error : validation.errors) std::cerr << "- " << error << "\n";
             return 1;
+        }
+        if (grid_out_seen) {
+            write_grid_csv(grid_out_path, grid_entries);
         }
         if (format == "json") {
             std::cout << routecraft::serialize_solution_json(instance, solution, validation, timings, solution_method);

@@ -261,7 +261,75 @@ void test_invalid_grids_rejected() {
 
 void test_default_grid_size() {
     const Instance instance = triangle_instance(10);
-    require(routecraft::solve_clarke_wright_w1_grid(instance).configurations == 8820, "lưới mặc định phải có 8.820 bộ");
+    const routecraft::ClarkeWrightGridResult result = routecraft::solve_clarke_wright_w1_grid(instance);
+    require(result.configurations == 8820, "lưới mặc định phải có 8.820 bộ");
+    require(result.entries.empty(), "mặc định không ghi danh sách entries");
+}
+
+void test_grid_records_all_entries() {
+    const Instance instance = routecraft::parse_cvrplib_file(
+        std::filesystem::path(fixture_dir) / "sprint1-toy.vrp");
+    // Lưới không đối xứng (3 x 2 x 3 = 18 bộ) để kiểm tra rõ thứ tự lambda, mu, nu.
+    routecraft::ClarkeWrightGrid grid;
+    grid.lambda = {0.5, 1.5, 0.5};
+    grid.mu = {0.0, 0.5, 0.5};
+    grid.nu = {0.0, 1.0, 0.5};
+
+    const routecraft::ClarkeWrightGridResult without_entries =
+        routecraft::solve_clarke_wright_w1_grid(instance, grid, false);
+    const routecraft::ClarkeWrightGridResult with_entries =
+        routecraft::solve_clarke_wright_w1_grid(instance, grid, true);
+
+    require(without_entries.entries.empty(), "record_entries=false phải để entries rỗng");
+    require(with_entries.configurations == 18, "lưới 3x2x3 phải có 18 bộ");
+    require(with_entries.entries.size() == with_entries.configurations,
+            "số phần tử entries phải bằng configurations");
+    require(with_entries.total_distance == without_entries.total_distance &&
+                with_entries.best_parameters.lambda == without_entries.best_parameters.lambda &&
+                with_entries.best_parameters.mu == without_entries.best_parameters.mu &&
+                with_entries.best_parameters.nu == without_entries.best_parameters.nu,
+            "bật record_entries không được làm đổi nghiệm tốt nhất");
+
+    std::size_t idx = 0;
+    const routecraft::ClarkeWrightGridEntry* min_entry = nullptr;
+    for (std::size_t a = 0; a < 3; ++a) {
+        for (std::size_t b = 0; b < 2; ++b) {
+            for (std::size_t c = 0; c < 3; ++c) {
+                const routecraft::ClarkeWrightGridEntry& entry = with_entries.entries[idx++];
+                const double expected_lambda = grid.lambda.start + static_cast<double>(a) * grid.lambda.step;
+                const double expected_mu = grid.mu.start + static_cast<double>(b) * grid.mu.step;
+                const double expected_nu = grid.nu.start + static_cast<double>(c) * grid.nu.step;
+                require(entry.parameters.lambda == expected_lambda &&
+                            entry.parameters.mu == expected_mu &&
+                            entry.parameters.nu == expected_nu,
+                        "thứ tự hoặc giá trị tham số trong entries không đúng thứ tự lưới");
+
+                const routecraft::ClarkeWrightResult single =
+                    routecraft::solve_clarke_wright_w1(instance, entry.parameters);
+                const routecraft::ValidationResult validation =
+                    routecraft::validate_solution(instance, single.solution);
+                require(validation.feasible, "nghiệm W1 phải hợp lệ");
+                require(entry.total_distance == validation.total_distance,
+                        "total_distance trong entry phải bằng solve_clarke_wright_w1");
+                require(entry.num_routes == single.solution.routes.size(),
+                        "num_routes trong entry phải bằng solve_clarke_wright_w1");
+
+                if (min_entry == nullptr || entry.total_distance < min_entry->total_distance ||
+                    (entry.total_distance == min_entry->total_distance &&
+                     entry.num_routes < min_entry->num_routes)) {
+                    min_entry = &entry;
+                }
+            }
+        }
+    }
+
+    require(min_entry != nullptr, "phải tìm được phần tử nhỏ nhất");
+    require(min_entry->total_distance == with_entries.total_distance &&
+                min_entry->num_routes == with_entries.solution.routes.size() &&
+                min_entry->parameters.lambda == with_entries.best_parameters.lambda &&
+                min_entry->parameters.mu == with_entries.best_parameters.mu &&
+                min_entry->parameters.nu == with_entries.best_parameters.nu,
+            "phần tử nhỏ nhất trong entries phải khớp nghiệm tốt nhất của lưới");
 }
 
 struct TestCase {
@@ -292,6 +360,7 @@ int main(int argc, char* argv[]) {
         {"luoi_hoa_chon_bo_dau", test_grid_tie_picks_first},
         {"luoi_khong_hop_le", test_invalid_grids_rejected},
         {"luoi_mac_dinh_8820_bo", test_default_grid_size},
+        {"luoi_luu_moi_bo_tham_so", test_grid_records_all_entries},
     };
 
     int failed_tests = 0;

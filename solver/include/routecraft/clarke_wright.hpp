@@ -2,7 +2,9 @@
 
 #include "routecraft/cvrp.hpp"
 
+#include <cstddef>
 #include <functional>
+#include <vector>
 
 namespace routecraft {
 
@@ -52,12 +54,21 @@ struct ClarkeWrightGrid {
     ParameterRange nu{0.0, 2.0, 0.1};
 };
 
+// Kết quả của một bộ tham số trong lưới W1.
+struct ClarkeWrightGridEntry {
+    ClarkeWrightParameters parameters;
+    Distance total_distance{};
+    std::size_t num_routes{};
+};
+
 struct ClarkeWrightGridResult {
     Solution solution;
     ClarkeWrightParameters best_parameters;
     std::size_t configurations{};
     Distance total_distance{};
     double construction_time_ms{};
+    // Chỉ được điền (theo đúng thứ tự lưới) khi gọi với record_entries = true.
+    std::vector<ClarkeWrightGridEntry> entries;
 };
 
 // Ném std::invalid_argument nếu lưới không hợp lệ (xem solve_clarke_wright_w1_grid).
@@ -65,10 +76,12 @@ void validate_clarke_wright_grid(const ClarkeWrightGrid& grid);
 
 // Chạy W1 với mọi bộ trong lưới (lambda ngoài cùng, rồi mu, rồi nu; đều tăng dần).
 // Chọn quãng đường nhỏ nhất; hòa thì ít tuyến hơn; hòa nữa thì bộ đứng trước.
+// Khi record_entries = true, kết quả từng bộ tham số được lưu vào `entries` theo thứ tự lưới.
 // Ném std::invalid_argument nếu lưới không hợp lệ (step <= 0, không hữu hạn,
 // start > stop, hoặc quá 1.000.000 bộ).
 ClarkeWrightGridResult solve_clarke_wright_w1_grid(
     const Instance& instance,
-    const ClarkeWrightGrid& grid = {});
+    const ClarkeWrightGrid& grid = {},
+    bool record_entries = false);
 
 }
