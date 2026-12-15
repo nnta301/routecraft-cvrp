@@ -295,3 +295,21 @@ Script `experiments/pa1/final_test.py` thực hiện đợt đánh giá chốt d
 ```
 
 Kết quả chốt theo từng `instance × method` và báo cáo tổng hợp (so sánh cặp vs `W2`/`W0` có hiệu chỉnh Holm riêng, phân tách theo tam phân vị `n`, `depot_mode`, `customer_mode` và bảng thời gian Release) được lưu tại `experiments/results/pa1-final-test.{csv,md}`.
+
+## Kiểm tra độ bền vững bổ sung cho danh mục tham số (PA1)
+
+Script `experiments/pa1/portfolio_checks.py` thực hiện 3 kiểm tra độ bền vững bổ sung trực tiếp trên ma trận chi phí `matrix.npz` và kết quả chốt `experiments/results/pa1-final-test.csv` (không tinh chỉnh lại; số liệu trên `test` chỉ mang tính mô tả): (1) đối chứng 200 danh mục ngẫu nhiên chứa `W0` và đường cong `k`–chất lượng–thời gian cho `k ∈ {1, 2, 3, 5, 10, 20, 50, 128}` kèm mốc ngang ngân sách thời gian `W4` (`k = 56`), (2) khoảng tin cậy bootstrap 95% (2.000 mẫu, `seed = 0`) cho `mean D/D_W0` và trung vị `Δ vs W2` cùng kiểm định dấu nhị thức hai phía chính xác cho `W4 vs W2`, và (3) phân tích bề mặt đáp ứng láng giềng `±0,1` quanh oracle kèm 2 cặp hình PNG/SVG:
+
+```
+.venv/Scripts/python.exe experiments/pa1/portfolio_checks.py \
+    --matrix runtime-output/pa1/grid/matrix.npz \
+    --locked runtime-output/pa1/portfolio/locked.json \
+    --final-test-csv experiments/results/pa1-final-test.csv \
+    --manifest runtime-output/pa1/instances/manifest.csv \
+    --out-md experiments/results/pa1-portfolio-checks.md \
+    --out-csv experiments/results/pa1-portfolio-checks.csv \
+    --figures-dir experiments/results/figures \
+    --affinity 0x540
+```
+
+Báo cáo, bảng số liệu và hình được lưu tại `experiments/results/pa1-portfolio-checks.{md,csv}` và `experiments/results/figures/pa1-{portfolio-curve,response-surface}.{png,svg}`.

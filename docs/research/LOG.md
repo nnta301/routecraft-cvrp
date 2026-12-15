@@ -163,3 +163,18 @@
 - Thời gian trung vị: W0/W2 0,15 ms; W4 8,6 ms (gồm đặc trưng, suy luận); danh mục k = 10 1,6 ms; oracle 671 ms.
 - Đối chiếu ma trận: 3/2.000 lần giải danh mục lệch do tham số trong `locked.json` làm tròn khác giá trị lưới 1 ULP (best-of-10 lệch 1/200 instance); đã ghi trong file kết quả.
 - Kết luận cho báo cáo: điểm học từ nhãn cạnh không hơn savings tham số đã tune (Cổng 1 không đạt, test xác nhận); với n < 100, chạy vài bộ tham số cố định rẻ và tốt hơn rõ rệt (tiêu chí 2 của giao thức).
+
+## 2026-12-15 — Phản biện câu chuyện báo cáo; kiểm tra bổ sung (#87, #88)
+- #86 đã merge: ghim matplotlib 3.11.2 trong `experiments/requirements.txt` (người dùng đồng ý).
+- Suy nghĩ sâu: brief `docs/research/brief-report-story-pa1.md`, kết quả `docs/research/report-story-pa1.md`: mạch trình bày (60% kết quả âm chốt trước + chẩn đoán, 25% thăm dò, 15% giới hạn), danh sách câu được/không được nói, 12 câu hỏi khó, 5 kiểm tra rẻ, dàn ý 13 slide.
+- Làm rõ theo câu hỏi phản biện: vòng "thử đặc trưng" cho phép sau Cổng 1 KHÔNG dùng. T05b (các dạng ghép điểm) chạy trước khi kết luận Cổng 1, vẫn trong bước chọn W4 trên val; sau Cổng 1 W4 khóa ngay và chuyển sang các cấu hình thăm dò đã đăng ký.
+- Đăng ký kiểm tra bổ sung (cấu hình không đổi, số trên test chỉ mô tả), chạy song song, không chung file code:
+  - làn 2 `T13-portfolio-checks` (#87, `feat/87-portfolio-checks`): đối chứng k bộ ngẫu nhiên có W0 (200 tập con mỗi k), so cùng ngân sách với W4, CI bootstrap và kiểm định dấu W4–W2, mặt đáp ứng ±0,1 trên test, hình đường cong k và bản đồ nhiệt;
+  - làn 1 `T14-abp-figures` (#88, `feat/88-abp-figures`): danh mục k = 3/10 đã khóa trên A/B/P so với BKS (ngoài miền, chỉ mô tả), hình precision@(n − m), hình một instance, thành phần danh mục trên test.
+
+## 2026-12-15 — Kiểm tra bổ sung cho danh mục (#87)
+- Làn 2, nhánh `feat/87-portfolio-checks`, commit `8d4a268`: `experiments/results/pa1-portfolio-checks.{csv,md}`, hình `pa1-portfolio-curve`, `pa1-response-surface`. Cấu hình không đổi; số trên test chỉ mô tả.
+- Danh mục tham lam tốt hơn tập con ngẫu nhiên chứa W0 (200 tập) ở mọi k ≥ 2, nằm dưới phân vị 5% trên test (k = 3: 0,9893 so với 0,9949 [0,9909; 0,9990]; k = 10: 0,9837 so với 0,9887 [0,9860; 0,9927]). Lợi ích đến từ việc chọn bộ, không chỉ từ chạy nhiều lần.
+- Cùng ngân sách với W4 (k = 56, 8,5 ms): danh mục R 0,9799, trung vị Δ so với W4 −1,48% [−1,67; −1,23], 177/3/20. Theo tiêu chí 2 (mô tả): chạy nhiều bộ tham số tốt hơn W4 rõ.
+- W4 so với W2 trên test: trung vị Δ +0,104% [−0,038; +0,232], ngưỡng −0,5% nằm ngoài CI; kiểm định dấu hai phía p = 0,197 (không nói "kém hơn").
+- Mặt đáp ứng: trúng trong ±0,1 quanh oracle chỉ thu 15% (val) và 16% (test) khoảng trống W2 → oracle.
