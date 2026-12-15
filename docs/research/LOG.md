@@ -187,3 +187,9 @@
 ## 2026-12-15 — Đóng phần thực nghiệm Sprint 3
 - `docs/sprints/sprint-03.md`: tiêu chí hoàn thành đều đạt; thêm bảng kết quả theo PR và tổng kết. Commit cùng brief và kết quả phản biện câu chuyện (`brief-report-story-pa1.md`, `report-story-pa1.md`).
 - Bước tiếp theo: soạn báo cáo và slide (khoảng 13 slide, theo dàn ý ở `report-story-pa1.md` mục 6; hình ở `experiments/results/figures/`), trước 20–21/12.
+
+## 2026-12-15 — Slide beamer báo cáo PA1 (#93), đăng ký
+
+- Việc: soạn bộ slide LaTeX beamer tiếng Việt theo dàn ý 13 slide ở `report-story-pa1.md` mục 6, dùng cùng template HUST (xelatex) với bộ slide lab của repo max-clique; số liệu lấy từ `experiments/results/pa1-*.md`, không chạy lại thí nghiệm. Vẽ thêm bằng TikZ: minh họa CW (slide 2), sơ đồ đường ống (slide 7).
+- Làn 1, nhánh `docs/93-slides-pa1`, thư mục `docs/research/slides/pa1/`; PDF và file build không commit.
+- Kết quả: bộ slide 18 trang (1 tiêu đề + 12 nội dung + 5 dự phòng) ở `docs/research/slides/pa1/`, build bằng `build.cmd` (xelatex hai lượt), không lỗi, không tràn trang. Hai hình TikZ mới (minh họa CW, sơ đồ đường ống); bốn hình PNG có sẵn được nhúng. Mọi con số được đối chiếu với `experiments/results/pa1-*.md`. Đã build lại và xem từng trang khi review. PDF không commit (`docs/research/slides/.gitignore`).
