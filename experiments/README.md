@@ -244,3 +244,21 @@ Truyền thêm `--verify-eval runtime-output/pa1/eval/runs.csv` để đối chi
 
 - Kết quả tạm: `runtime-output/experiments/` (không commit).
 - Kết quả đã chọn để tái lập: `experiments/results/` (commit, kèm bảng tổng hợp).
+
+## Kiểm tra kết hợp `W2 + κ·dbar·p` (PA1, tập `val`)
+
+Script `experiments/pa1/w2_kappa.py` tái lập công thức savings tham số hóa `W2` của bộ giải C++ trong Python, cộng số hạng xác suất cạnh `W4` theo dạng `s_W2(i, j) + κ·dbar·p(i, j)` cho `κ ∈ {0; 0,05; 0,1; 0,2; 0,5}`, chạy qua `cw-scores` trên 100 instance `val` (hỗ trợ resume, kiểm chứng sanity `κ = 0` khớp `W2`, ghim worker `0x15` và `BelowNormal`), chọn `κ` theo `argmin mean(D/D_W0)` và khi truyền `--write-test-scores` chỉ ghi tệp điểm cho tập `test` tại `<out>/scores/test/` cùng `<out>/locked.json` mà không chạy solver trên `test`.
+
+```
+.venv/Scripts/python.exe experiments/pa1/w2_kappa.py \
+    --instances runtime-output/pa1/instances \
+    --w4-dir runtime-output/pa1/w4 \
+    --eval-runs runtime-output/pa1/eval-final/runs.csv \
+    --out runtime-output/pa1/w2_kappa \
+    --kappas 0 0.05 0.1 0.2 0.5 \
+    --jobs 3 --affinity 0x15 \
+    --exe build/Release/bin/Release/routecraft.exe \
+    --write-test-scores
+```
+
+Bảng kết quả thăm dò trên `val` và phán quyết so với tiêu chí dừng lưu tại `experiments/results/pa1-w2-kappa.{csv,md}`.
