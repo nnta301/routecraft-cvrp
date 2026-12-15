@@ -101,3 +101,28 @@
 - Issue: #60 bộ sinh, #61 nhãn PyVRP, #62 `cw-scores`, #63 W2, #64 W4, #65 đánh giá, #66 tài liệu Sprint 3.
 - Đăng ký: làn 1 làm #60 (nhánh `feat/60-instance-generator`), làn 2 làm #62 (nhánh `feat/62-cw-score-file`), chạy song song (không chung file).
 - Bước tiếp theo: review hai nhánh; làn 1 tiếp #61, làn 2 tiếp #63.
+
+## 2026-12-14 — Sprint 3: dữ liệu sinh, nhãn PyVRP, W2, `cw-scores`, script đánh giá
+- Đã merge: #67 (kế hoạch Sprint 3), #68 (bộ sinh instance kiểu X; CI cài `experiments/requirements.txt`, Python 3.14), #69 (`--method cw-scores`), #70 (tune W2), #71 (script đánh giá), #72 (nhãn PyVRP).
+- Dữ liệu (không commit, tái lập được): 800 instance sinh (500/100/200) và nhãn PyVRP 800/800 ok (3 seed, 2 + 0,05·n giây; 66,7 phút); A-n32-k5 cho 784 (tối ưu). Tỉ lệ cạnh dương (freq ≥ 0,5) khoảng 3,5% số cặp khách. Nằm ở `runtime-output/pa1/` của làn 1.
+- W2 = (λ, μ, ν) = (1,169; 0,165; 1,141). Tập kiểm định: trung bình D/D_W0 = 0,9973, trung vị Δ so với W0 = 0%, thắng/hòa/thua 44/13/43. Tập kiểm tra: D/D_W0 = 0,9989. W1-grid (oracle theo instance): 0,974 (val), 0,978 (test). Một bộ tham số chung hầu như không hơn W0.
+- #73 (W4) đã merge. Mô hình gradient boosting dự đoán cạnh tốt (AUC 0,977 trên tập kiểm định) nhưng sắp ghép chỉ theo p tệ hơn W0 khoảng 12% (thua 98/100). Dạng tốt nhất s0/dbar + 0,1·p: D/D_W0 = 0,9971 trên tập kiểm định (W2: 0,9973), trung vị cải thiện 0,06% < 0,3%: chưa qua cổng 1. Khoảng cách tới oracle W1-grid (0,974) cho thấy lợi ích nằm ở chọn tham số theo instance.
+- Suy nghĩ sâu: brief `docs/research/brief-next-direction-pa1.md` (vì sao AUC cao mà thứ tự ghép kém, hướng nào cho tuần cuối); kết quả ở `docs/research/next-direction-pa1.md`.
+- Bước tiếp theo: đọc `next-direction-pa1.md`, chốt hướng cho tuần cuối; chạy lại script đánh giá với `--w4-scores` và bản tham chiếu PyVRP đầy đủ; commit bảng kết quả `experiments/results/pa1-scaled.{csv,md}`; chuẩn bị slide/báo cáo.
+
+## 2026-12-15 — Chốt hướng tuần cuối; đăng ký cấu hình mới sau Cổng 1
+- Cổng 1 (tập kiểm định): KHÔNG đạt. W4 tốt nhất (s0/dbar + 0,1·p) có trung vị cải thiện so với W0 0,06% < 0,3%; D/D_W0 0,9971 so với W2 0,9973. W4 đóng băng, chỉ dùng thêm cho chẩn đoán.
+- Theo `next-direction-pa1.md`, khai báo các cấu hình sau là **thăm dò sau Cổng 1** (ngoài §4 của giao thức; cỡ tập 500/100/200 thay vì 2.000/300/500):
+  - (d) danh mục tĩnh k bộ (λ, μ, ν) trên lưới G, chọn tham lam trên tập huấn luyện theo trung bình D/D_W0 của best-of-k, luôn chứa W0 = (1, 0, 0). Báo cáo đường cong k = 1…128; hàng chính k = 3 và k = 10 (chốt trước).
+  - (a) bộ chọn theo instance (kNN hoặc HGB trên đặc trưng instance) dự đoán D/D_W0 cho từng bộ trong danh mục; siêu tham số chọn bằng CV lồng trên tập huấn luyện; chạy 1 bộ hoặc top-3; đánh giá trên tập kiểm định.
+  - (c) W2 + κ·dbar·p, κ ∈ {0; 0,05; 0,1; 0,2; 0,5}, chọn κ trên tập kiểm định (p trên tập huấn luyện là trong mẫu).
+  - Tập kiểm tra chạy một lần sau khi khóa cấu hình (dự kiến 18/12): W0, W2, W4, danh mục k = 3/10, bộ chọn, oracle W1-grid.
+- Chẩn đoán vì sao AUC cao mà thứ tự ghép kém: oracle nhiễu freq + σ·N(0, 1), σ ∈ {0; 0,1; 0,2; 0,3} trên tập kiểm định, ghi qua đúng đường file điểm; đối chứng s0/dbar + 0,1·u (u ngẫu nhiên đều). σ = 0 lệch chi phí PyVRP quá 0,5% (trung vị) thì tìm lỗi đường ống trước.
+- Đăng ký chạy song song: làn 1 `T07-eval-w4` (#65, nhánh `feat/65-evaluate-w4`): đánh giá val/test có W4, commit `experiments/results/pa1-scaled.{csv,md}`; làn 2 `T08-grid-matrix` (#74, nhánh `feat/74-grid-matrix`): `cw-grid --grid-out`, ma trận chi phí 800 × 8.820. Không chung file.
+- Bước tiếp theo: review T07, T08; làn 1 chạy chẩn đoán (T09); sau T08: (d), (a), (c).
+
+## 2026-12-15 — Kết quả đánh giá có W4 (#65)
+- Làn 1, nhánh `feat/65-evaluate-w4`, commit `b90dda6`: `experiments/results/pa1-scaled.{csv,md}`, 1.200/1.200 lần giải ok, tham chiếu PyVRP đủ 300/300.
+- Tập kiểm định: gap so với PyVRP (trung bình) W0 5,38%, W2 5,06%, W4 5,03%, oracle W1-grid 2,59%. W4 so với W2: trung vị Δ 0,000%, 48/6/46, Holm p = 0,78. Cổng 1: không đạt.
+- Tập kiểm tra (một lần): W0 5,24%, W2 5,11%, W4 5,28%, W1-grid 2,85%; D/D_W0: W2 0,9989, W4 1,0006, W1-grid 0,9778. W4 so với W2: trung vị Δ +0,104%, 88/5/107, Holm p = 1.
+- Bước tiếp theo: T09 chẩn đoán (#75) trên làn 1; T08 ma trận lưới (#74) đang chạy trên làn 2.
