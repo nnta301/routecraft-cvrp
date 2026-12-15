@@ -137,3 +137,13 @@
 - Đường ống đúng: sắp theo cạnh nghiệm PyVRP tốt nhất cho đúng chi phí PyVRP trên 100/100 instance (không cạnh nào có s0 ≤ 0). Không có lỗi lệch chỉ số.
 - CW rất nhạy với lỗi thứ tự: freq thật (σ = 0, precision@(n − m) 0,95) cho D/D_PyVRP 1,011; σ = 0,2 (precision 0,90) đã tệ hơn W0 (D/D_W0 1,027); σ = 0,3 (precision 0,74) cho 1,41. p của W4 có AUC 0,977 nhưng precision@(n − m) chỉ 0,58 (AUC trên cặp 10-NN 0,89): D/D_W0 1,158, gần thứ tự theo −d_ij (1,122).
 - Kết luận: M1–M4 đều có số liệu ủng hộ; quan trọng nhất là M4 (tham lam một lượt không sửa được vài phép ghép sai sớm) và M1 (AUC gộp đo sai chỗ). Chọn mô hình cho CW phải dùng precision@(n − m) theo instance hoặc chính D.
+
+## 2026-12-15 — Đăng ký (c) W2 + κ·p (#80)
+- PR #79 (#75) đã merge. Đăng ký `T11-w2-kappa` (#80, làn 1, nhánh `feat/80-w2-kappa`): điểm = s_W2 + κ·dbar·p, κ ∈ {0; 0,05; 0,1; 0,2; 0,5}, chọn trên tập kiểm định theo trung bình D/D_W0; κ = 0 phải trùng W2; dừng nếu hơn W2 < 0,1%. Ghi sẵn file điểm test cho κ đã chọn, chưa chạy test.
+
+## 2026-12-15 — Danh mục k bộ và bộ chọn theo instance (#78)
+- Làn 2, nhánh `feat/78-portfolio-selector`, commit `deb0be9`: `experiments/pa1/portfolio.py`, `experiments/results/pa1-portfolio.{csv,md}`. Chỉ train/val, không đọc hàng test.
+- Tập kiểm định (W2 R = 0,9973, oracle 0,9741): danh mục k = 3: R 0,9888, trung vị hơn W2 0,51%, 65/12/23, đóng 37% khoảng trống W2 → oracle; k = 10: 0,9818, 0,82%, 77/11/12, đóng 67%; k = 128: 0,9754, đóng 94%.
+- Bộ chọn (kNN k = 20, K = 64, 11 đặc trưng, chọn bằng CV 5 phần trên train): top-1 R 0,9940, trung vị hơn W2 0,000% (46/10/44); top-3 0,9890 ≈ danh mục k = 3. Theo lớp sinh 0,9983; chuyển từ instance gần nhất 1,0017; từ instance ngẫu nhiên 1,0077.
+- Mặt đáp ứng gồ ghề: trung bình R quanh điểm oracle (±0,1) là 0,9938, kém oracle 2%. Phần lớn khoảng trống tới oracle là may mắn theo điểm, khó dự đoán từ đặc trưng; cùng ngân sách, danh mục tĩnh tốt hơn bộ chọn.
+- Đã khóa: danh mục k = 3 (1; 0; 0), (1,5; 0,4; 0), (1,4; 0; 1,3); k = 10 và bộ chọn trong `runtime-output/pa1/portfolio/locked.json` của làn 2.
