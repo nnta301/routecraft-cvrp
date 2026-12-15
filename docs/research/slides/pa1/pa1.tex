@@ -1,0 +1,861 @@
+\documentclass[t, aspectratio=169]{beamer}
+\usepackage{fontspec}
+\usepackage{amsmath,amssymb}
+\usepackage{tikz}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{url}
+\usetikzlibrary{arrows.meta, positioning, fit, shapes.geometric, calc}
+
+% --- Font tiếng Việt (UTF-8, XeLaTeX) ---
+\setsansfont{Segoe UI}[Scale=0.90]
+\setmonofont{Consolas}[Scale=0.84]
+
+\newcolumntype{R}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+% --- Canh lề (mẫu HUST 16:9 xanh) ---
+\def\slideContentLeftMargin{0.5cm}
+\def\slideContentRightMargin{0.7cm}
+\def\hustHeaderHeight{1.1cm}
+\def\slideContentBotMargin{3.5cm}
+
+\usepackage[blue, 169]{beamerthemeHUST}
+\graphicspath{{images/}{../../../../experiments/results/figures/}}
+
+\renewcommand{\titlePageTitleX}{-0.5cm}
+\renewcommand{\titlePageTitleY}{0cm}
+\renewcommand{\hustTitleSize}{\Large}
+\renewcommand{\hustTitleAlign}{\alignLeft}
+\renewcommand{\hustSubtitleAlign}{\alignLeft}
+\renewcommand{\hustAuthorAlign}{\alignLeft}
+\renewcommand{\hustInstAlign}{\alignLeft}
+
+\setlength{\abovedisplayskip}{2pt}
+\setlength{\belowdisplayskip}{2pt}
+\renewcommand{\slideContentTopPadding}{0cm}
+
+% --- Bảng màu và macro ---
+\definecolor{warn}{HTML}{C0392B}
+\definecolor{wait}{HTML}{D9822B}
+\definecolor{softblue}{HTML}{E6F0F6}
+\definecolor{softwarn}{HTML}{FBEAE5}
+\definecolor{okgreen}{HTML}{2E8B57}
+
+\newcommand{\hl}[1]{\textcolor{hustprimary}{\textbf{#1}}}
+\newcommand{\hlwarn}[1]{\textcolor{warn}{\textbf{#1}}}
+\newcommand{\hlok}[1]{\textcolor{okgreen}{\textbf{#1}}}
+
+\setbeamerfont{block title}{size=\small}
+\setbeamercolor{block title}{bg=hustprimary, fg=white}
+\setbeamercolor{block body}{bg=softblue, fg=black}
+\setbeamercolor{block title alerted}{bg=warn, fg=white}
+\setbeamercolor{block body alerted}{bg=softwarn, fg=black}
+\setbeamertemplate{itemize item}{\color{hustprimary}$\bullet$}
+\setbeamertemplate{itemize subitem}{\color{hustprimary}$\circ$}
+\setbeamertemplate{enumerate item}{\color{hustprimary}\insertenumlabel.}
+
+\tikzset{
+  box/.style={draw=hustprimary, fill=softblue, rounded corners=3pt, align=center, font=\footnotesize, minimum height=0.95cm, text width=2.4cm, thick},
+  boxwarn/.style={box, draw=warn, fill=softwarn},
+  boxok/.style={box, draw=okgreen, fill=okgreen!10},
+  arr/.style={-{Stealth[length=2mm]}, thick, hustprimary},
+  arrwarn/.style={-{Stealth[length=2mm]}, thick, warn, dashed},
+}
+
+\title{Học điểm ghép cho Clarke--Wright trong CVRP: kết quả âm và một baseline rẻ}
+\subtitle{Báo cáo PA1 quy mô thu nhỏ --- Điểm cạnh đạt AUC 0.977 nhưng không hơn savings đã tune; chẩn đoán định lượng và phát hiện thăm dò ``đo hơn đoán''}
+\author{Nguyễn Ngọc Tuấn Anh}
+\institute{Đại học Bách khoa Hà Nội \quad$\cdot$\quad 12/2026}
+\date{12/2026}
+
+\begin{document}
+
+% =====================================================================
+% SLIDE 1: Trang tiêu đề
+% =====================================================================
+\husttitlepage
+
+\resetPageCount
+\showPageNumber
+\useStyleHustFull
+\useThinBar
+
+% =====================================================================
+% SLIDE 2: CVRP và Clarke-Wright song song
+% =====================================================================
+\begin{frame}{CVRP và Clarke--Wright song song: thứ tự ghép quyết định nghiệm}
+  \vspace{-3mm}
+  \footnotesize
+  \begin{columns}[T]
+    \begin{column}{0.45\textwidth}
+      \hl{Bài toán CVRP cơ sở:} một kho (depot $0$), $n$ khách có nhu cầu $q_i$, sức chứa xe $Q$, \textbf{không giới hạn số xe}, khoảng cách \texttt{EUC\_2D} làm tròn từng cạnh.
+      \vspace{1mm}
+
+      \hl{Thủ tục Clarke--Wright (CW) song song:}
+      \begin{enumerate}\setlength{\itemsep}{1pt}
+        \item Khởi tạo $n$ tuyến sao $0 \to i \to 0$.
+        \item Tính \textbf{savings} cho mọi cặp $(i,j)$: $s_{ij} = d_{0i} + d_{0j} - d_{ij}$.
+        \item Sắp các cặp có $s_{ij} > 0$ theo điểm giảm dần.
+        \item Duyệt \textbf{một lượt}: ghép hai tuyến chứa $i$ và $j$ nếu $i, j$ là đầu mút nối với kho, khác tuyến, và tổng tải $\le Q$.
+      \end{enumerate}
+
+      \vspace{1mm}
+      \begin{block}{Trọng tâm của PA1}
+        \scriptsize
+        CW chấp nhận tham lam, \textbf{không hoàn tác}: chỉ thay \textbf{thứ tự duyệt cặp} là đủ đổi toàn bộ nghiệm cuối.
+      \end{block}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=0.80, transform shape,
+        depot/.style={rectangle, draw=warn, fill=softwarn, thick, minimum size=5.5mm, font=\scriptsize\bfseries},
+        cust/.style={circle, draw=hustprimary, fill=softblue, thick, minimum size=5mm, inner sep=0pt, font=\scriptsize\bfseries},
+        starroute/.style={draw=black!45, thick},
+        merged/.style={draw=hustprimary, line width=1.4pt},
+        cut/.style={draw=warn, dashed, thick}
+      ]
+        % --- Bảng trái: các tuyến sao ---
+        \node[font=\footnotesize\bfseries, text=hustprimary] at (1.5, 4.55) {1. Khởi tạo: $n$ tuyến sao};
+        \node[depot] (d0) at (1.5, 0.7) {0};
+        \node[cust] (c1) at (0.3, 2.4) {1};
+        \node[cust] (c2) at (1.1, 3.65) {2};
+        \node[cust] (c3) at (2.4, 3.55) {3};
+        \node[cust] (c4) at (2.9, 2.2) {4};
+        \node[cust] (c5) at (0.4, 1.3) {5};
+        \foreach \c in {c1,c2,c3,c4,c5} {
+          \draw[starroute] (d0) -- (\c);
+        }
+        \draw[cut] (c2) -- (c3) node[midway, above, font=\scriptsize, text=warn] {$d_{23}$};
+        \node[font=\scriptsize, text=black!75, align=center] at (1.5, -0.1) {Chi phí: $\sum 2 d_{0i}$\\($Q = 10$, $q_i \le 4$)};
+
+        % --- Mũi tên chuyển trạng thái ---
+        \draw[arr, line width=1.2pt] (3.45, 2.3) -- (4.55, 2.3)
+          node[midway, above, font=\scriptsize\bfseries, text=hustprimary, align=center] {ghép $(2,3)$\\$s_{23}$ lớn nhất};
+
+        % --- Bảng phải: sau khi ghép cặp (2,3) ---
+        \begin{scope}[xshift=4.8cm]
+          \node[font=\footnotesize\bfseries, text=hustprimary] at (1.5, 4.55) {2. Sau bước ghép đầu tiên};
+          \node[depot] (d0b) at (1.5, 0.7) {0};
+          \node[cust] (c1b) at (0.3, 2.4) {1};
+          \node[cust] (c2b) at (1.1, 3.65) {2};
+          \node[cust] (c3b) at (2.4, 3.55) {3};
+          \node[cust] (c4b) at (2.9, 2.2) {4};
+          \node[cust] (c5b) at (0.4, 1.3) {5};
+          \foreach \c in {c1b,c4b,c5b} {
+            \draw[starroute] (d0b) -- (\c);
+          }
+          \draw[merged] (d0b) -- (c2b) -- (c3b) -- (d0b);
+          \node[font=\scriptsize, text=hustprimary, align=center] at (1.5, -0.1) {Giảm $s_{23} = d_{02} + d_{03} - d_{23}$\\Tuyến mới: $0 \text{--} 2 \text{--} 3 \text{--} 0$};
+        \end{scope}
+
+        % --- Khung công thức đồng nhất thức ---
+        \node[draw=hustprimary, fill=softblue, rounded corners=3pt, inner sep=4pt, font=\scriptsize, text width=7.6cm, align=center]
+          at (3.9, -1.1) {\hl{Đồng nhất thức CW:} $D = \sum_{i=1}^n 2 d_{0i} - \sum_{(i,j)\in M} s_{ij}$ \quad (tổng savings của tập ghép $M$)};
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+% SLIDE 3: PA1 chỉ thay điểm ghép: W0, W1-grid, W2, W4
+% =====================================================================
+\begin{frame}{PA1 chỉ thay hàm điểm ghép: W0, W1-grid, W2 và W4}
+  \vspace{-3mm}
+  \footnotesize
+  Mọi biến thể dùng \hl{cùng một thủ tục CW song song C++} (chỉ ghép khi $s_0(i,j) > 0$, hòa phá theo $(i,j)$ tăng dần); \textbf{chỉ thay hàm điểm} dùng để sắp thứ tự cặp ứng viên.
+
+  \vspace{1.5mm}
+  \renewcommand{\arraystretch}{1.15}
+  \setlength{\tabcolsep}{4pt}
+  \scriptsize
+  \begin{tabular}{@{}l R{5.8cm} R{5.1cm} c@{}}
+    \toprule
+    \textbf{Mã} & \textbf{Công thức điểm sắp thứ tự cặp $(i, j)$} & \textbf{Cách chọn tham số / mô hình} & \textbf{Lượt} \\
+    \midrule
+    \textbf{W0} &
+      $s_0(i,j) = d_{0i} + d_{0j} - d_{ij}$ &
+      Clarke--Wright cổ điển, không tham số & $1$ \\
+    \textbf{W1-grid} &
+      $s_1(i,j) = d_{0i} + d_{0j} - \lambda d_{ij} + \mu |d_{0i} - d_{0j}| + \nu (q_i + q_j)/\bar{q}$ &
+      Lưới $G$: $\lambda \in [0.1, 2.0]$, $\mu,\nu \in [0, 2.0]$ (bước $0.1$, \textbf{8,820 bộ}); chọn tốt nhất \textbf{theo từng instance} (\hlwarn{oracle}) & $8{,}820$ \\
+    \textbf{W2} &
+      $s_1(i,j)$ với $(\lambda, \mu, \nu) = (1.169,\; 0.165,\; 1.141)$ &
+      Một bộ toàn cục cố định, chọn bằng random search trên \texttt{train} & $1$ \\
+    \textbf{W4} &
+      $\mathrm{score}(i,j) = s_0(i,j)/\bar{d} + 0.1 \cdot p(i,j)$ &
+      $p(i,j) \in [0,1]$ từ \texttt{HistGradientBoostingClassifier} (\texttt{depth=3, iter=200}, 14 đặc trưng cạnh); khóa trên \texttt{val} & $1$ \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{1.5mm}
+  \begin{alertblock}{Nghịch lý mở đầu}
+    \footnotesize
+    Bộ phân loại cạnh $p(i,j)$ của \textbf{W4} đạt \textbf{AUC gộp = 0.977} trên tập kiểm định --- phân biệt cạnh thuộc nghiệm PyVRP rất chính xác. \textbf{Câu hỏi chốt trước:} liệu W4 có rút ngắn quãng đường hơn W2 không?
+  \end{alertblock}
+\end{frame}
+
+% =====================================================================
+% SLIDE 4: Giao thức chốt trước và phần thu nhỏ
+% =====================================================================
+\begin{frame}{Giao thức chốt trước và phạm vi thu nhỏ của Sprint 3}
+  \vspace{-3mm}
+  \footnotesize
+  Giao thức được chốt trước khi chạy thực nghiệm (26/11/2026). Để kịp báo cáo môn, Sprint 3 chạy trọn chuỗi ở \hl{quy mô thu nhỏ} --- nêu rõ ngay từ đầu để giới hạn diễn giải.
+
+  \vspace{1mm}
+  \renewcommand{\arraystretch}{1.12}
+  \setlength{\tabcolsep}{4pt}
+  \scriptsize
+  \begin{tabular}{@{}R{2.7cm} R{5.5cm} R{5.7cm}@{}}
+    \toprule
+    \textbf{Hạng mục} & \textbf{Giao thức đầy đủ (chốt trước)} & \textbf{Bản thu nhỏ đã chạy (Sprint 3)} \\
+    \midrule
+    Dữ liệu sinh kiểu X & $n \in [20, 99]$: $\sim$2,000 \texttt{train} / 300 \texttt{val} / 500 \texttt{test} & \textbf{500 \texttt{train} / 100 \texttt{val} / 200 \texttt{test}} ($n \in [20, 99]$) \\
+    Nhãn \& tham chiếu & Nghiệm tham chiếu chất lượng cao & \textbf{PyVRP 3 seed ngắn} ($2 + 0.05n$ s/seed); gap là \textbf{cận dưới} so với tối ưu \\
+    Tập chuẩn A $\cup$ B $\cup$ P & 73 bài, chạy 1 lần sau khi qua Cổng 1 & \textbf{Chưa chạy W4} (Cổng 1 không đạt $\Rightarrow$ dừng theo giao thức) \\
+    Đường cơ sở W2 & Trọng số tuyến tính trên bộ đặc trưng & Một bộ $(\lambda, \mu, \nu)$ toàn cục trên \texttt{train} \\
+    Tích hợp \& hậu xử lý & Gồm SubLists, xuất C++; không local search & Truyền điểm qua CSV (\texttt{cw-scores}); \textbf{không local search (2-opt)} \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{1.5mm}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Cổng dừng 1 (trên \texttt{val}, $n = 100$)}
+        \scriptsize
+        Nếu trung vị cải thiện của \textbf{W4 so với W2} dưới \textbf{0.3\%} $\Rightarrow$ khóa mô hình và báo cáo kết quả âm. (Vòng thử đặc trưng bổ sung cho phép sau Cổng 1 \textbf{không sử dụng}.)
+      \end{block}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \begin{block}{Tiêu chí thành công chốt trước}
+        \scriptsize
+        \textbf{Tiêu chí 1 (chính):} TV $\Delta \le -0.5\%$, Holm $p < 0.05$ (1 phía), thắng $\ge 60\%$ cặp không hòa.\\
+        \textbf{Tiêu chí 2 (thực tế):} cùng ngân sách thời gian, TV $\Delta(\text{W4 vs W1-grid}) \le +0.2\%$; vượt ngưỡng $\Rightarrow$ $n < 100$ chạy lưới là đủ.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+% SLIDE 5: Kết quả chốt trước — Cổng 1 trên val không đạt
+% =====================================================================
+\begin{frame}{Kết quả chốt trước: Cổng 1 trên tập kiểm định (\texttt{val}) không đạt}
+  \vspace{-3mm}
+  \footnotesize
+  \begin{columns}[T]
+    \begin{column}{0.54\textwidth}
+      \hl{Tổng hợp trên \texttt{val}} ($n = 100$, đủ 100/100 tham chiếu PyVRP):
+      \vspace{0.5mm}
+
+      \renewcommand{\arraystretch}{1.12}
+      \setlength{\tabcolsep}{3.5pt}
+      \scriptsize
+      \begin{tabular}{@{}lrrrr@{}}
+        \toprule
+        \textbf{Phương pháp} & \textbf{Gap TB} & \textbf{Gap TV} & \textbf{$D/D_{W0}$ TB} & \textbf{$m - m_{\text{ref}}$} \\
+        \midrule
+        W0 & 5.38\% & 4.96\% & 1.0000 & +0.21 \\
+        W2 & 5.06\% & 4.95\% & 0.9973 & +0.27 \\
+        \textbf{W4} & \textbf{5.03\%} & \textbf{4.76\%} & \textbf{0.9971} & \textbf{+0.33} \\
+        W1-grid (oracle) & 2.59\% & 2.55\% & 0.9741 & +0.13 \\
+        \bottomrule
+      \end{tabular}
+
+      \vspace{1.5mm}
+      \hl{So sánh theo cặp trên \texttt{val}} ($\Delta < 0$: A ngắn hơn B):
+      \vspace{0.5mm}
+
+      \setlength{\tabcolsep}{2.5pt}
+      \begin{tabular}{@{}lrrcc@{}}
+        \toprule
+        \textbf{Cặp (A vs B)} & \textbf{TV $\Delta$ (\%)} & \textbf{CI 95\% (\%)} & \textbf{W/T/L} & \textbf{Holm $p$} \\
+        \midrule
+        W2 vs W0 & +0.000 & $[-0.058, +0.015]$ & 44/13/43 & 0.776 \\
+        \textbf{W4 vs W2} & \textbf{+0.000} & $[-0.285, +0.088]$ & \textbf{48/6/46} & \textbf{0.776} \\
+        W4 vs W0 & $-0.056$ & $[-0.427, +0.087]$ & 52/3/45 & 0.522 \\
+        W4 vs W1-grid & +1.780 & $[+1.401, +2.199]$ & 3/1/96 & 1.000 \\
+        \bottomrule
+      \end{tabular}
+
+      \vspace{1.5mm}
+      {\scriptsize \textit{Ghi chú:} Gap tính so với PyVRP 3 seed ngắn (cận dưới của gap so với tối ưu). CI 95\% bootstrap 2,000 lần.\par}
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      \begin{alertblock}{Kết luận Cổng 1: KHÔNG ĐẠT (FAIL)}
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{1.5pt}
+          \item Trung vị cải thiện của W4 so với W2 là \textbf{0.000\%} (ngưỡng yêu cầu \textbf{0.3\%}).
+          \item Tỉ lệ thắng/hòa/thua \textbf{48 / 6 / 46} (Wilcoxon 1 phía $p = 0.259$, Holm $p = 0.776$).
+          \item Theo giao thức, \textbf{mô hình W4 được khóa ngay}; không thử thêm đặc trưng và không chạy W4 lên A/B/P.
+        \end{itemize}
+      \end{alertblock}
+
+      \vspace{1.5mm}
+      \begin{block}{Hai tín hiệu phụ cần lưu ý}
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{1.5pt}
+          \item Một bộ tham số chung (\textbf{W2}) chỉ giảm rất nhẹ so với W0 ($D/D_{W0} = 0.9973$, 44/13/43).
+          \item Khoảng trống từ W2 tới cận trên lưới (\textbf{W1-grid}: $0.9741$, gap 2.59\%) lại rất lớn ($\approx 2.3\%$ quãng đường).
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+% SLIDE 6: Test đã khóa: W4 không hơn W2
+% =====================================================================
+\begin{frame}{Tập kiểm tra đã khóa (\texttt{test}, $n = 200$, chạy 1 lần): W4 không hơn W2}
+  \vspace{-3mm}
+  \renewcommand{\arraystretch}{1.12}
+  \setlength{\tabcolsep}{3.5pt}
+  \scriptsize
+  \begin{tabular}{@{}l r c c c r r@{}}
+    \toprule
+    \textbf{Phương pháp} & \textbf{Gap TB} & \textbf{$D/D_{W0}$ TB [CI 95\%]} & \textbf{TV $\Delta$ vs W2 [CI 95\%] (\%)} & \textbf{W/T/L vs W2} & \textbf{Holm $p$} & \textbf{TG (ms)} \\
+    \midrule
+    W0 & 5.24\% & 1.0000 [1.0000, 1.0000] & $+0.000\; [+0.000, +0.000]$ & 73/43/84 & 1.000 & 0.16 \\
+    W2 & 5.11\% & 0.9989 [0.9962, 1.0022] & --- & --- & --- & 0.15 \\
+    \textbf{W4} & \textbf{5.28\%} & \textbf{1.0006 [0.9973, 1.0041]} & \textbf{$+0.104\; [-0.038, +0.232]$} & \textbf{88/5/107} & \textbf{1.000} & 8.56 \\
+    W2 + $0.1\cdot p$\textsuperscript{*} & 5.29\% & 1.0008 [0.9971, 1.0046] & $+0.125\; [+0.000, +0.256]$ & 84/5/111 & 1.000 & 8.93 \\
+    W1-grid (oracle) & 2.85\% & 0.9778 [0.9751, 0.9806] & $-1.346\; [-1.604, -1.070]$ & 184/16/0 & $2.4\text{e-}31$ & 671.0 \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{1.5mm}
+  \begin{columns}[T]
+    \begin{column}{0.53\textwidth}
+      \begin{alertblock}{Xác nhận kết quả âm trên \texttt{test}}
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{1.5pt}
+          \item \textbf{W4 không tốt hơn W2:} trung vị $\Delta = +0.104\%$, CI 95\% $[-0.038\%, +0.232\%]$ --- ngưỡng mục tiêu \textbf{$-0.5\%$ nằm ngoài CI 95\%} (cách cận dưới 0.46 điểm \%).
+          \item Không nói ``W4 kém hơn W2'': kiểm định dấu hai phía trên 88/107 cặp không hòa cho $p = 0.197$.
+          \item \textbf{W2 + $0.1\cdot p$} (\textsuperscript{*}thăm dò sau Cổng 1): tín hiệu yếu trên \texttt{val} ($p = 0.071$) \textbf{không lặp lại} trên \texttt{test} ($+0.125\%$, Holm $p = 1.000$).
+        \end{itemize}
+      \end{alertblock}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \begin{block}{Tiêu chí 2 và lưu ý thời gian}
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{1.5pt}
+          \item W4 thua sâu \textbf{W1-grid} (gap 5.28\% vs 2.85\%; TV $\Delta = +1.712\%$, W/T/L 15/3/182): kết luận dự phòng của Tiêu chí 2 gần như chắc được kích hoạt.
+          \item Lưu ý: 8.56 ms của W4 gồm 8.38 ms phụ phí Python (14 đặc trưng + suy luận + CSV); chưa so C++ cùng ngôn ngữ.
+          \item W2 hầu như không hơn W0 ($0.9989$, 84/43/73).
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+% SLIDE 7: Chẩn đoán — Đường ống đúng (bổ đề và kiểm 100/100)
+% =====================================================================
+\begin{frame}{Chẩn đoán (1/3): đường ống đúng --- bổ đề và kiểm chứng 100/100}
+  \vspace{-3mm}
+  \footnotesize
+  Trước khi kết luận về mô hình, cần loại trừ nghi ngờ \hl{lỗi đường ống} (lệch chỉ số đỉnh Python--C++, lỗi đọc file điểm hay lỗi validator).
+
+  \vspace{1.5mm}
+  \centering
+  \begin{tikzpicture}[node distance=0.4cm, scale=0.84, transform shape]
+    \node[box, text width=1.65cm, minimum height=0.82cm] (inst) {Instance\\(.vrp)};
+    \node[box, text width=2.05cm, minimum height=0.82cm, right=of inst] (pairs) {Cặp ứng viên\\($s_0 > 0$)};
+    \node[box, text width=2.05cm, minimum height=0.82cm, right=of pairs] (score) {Tính điểm\\(W0 / W2 / W4)};
+    \node[box, text width=1.85cm, minimum height=0.82cm, right=of score] (sort) {Sắp xếp\\giảm dần};
+    \node[box, text width=1.75cm, minimum height=0.82cm, right=of sort] (merge) {Ghép CW\\(1 lượt)};
+    \node[box, text width=1.7cm, minimum height=0.82cm, right=of merge] (val) {Validator\\độc lập};
+    \node[box, text width=1.15cm, minimum height=0.82cm, right=of val] (cost) {Chi phí\\$D$};
+
+    \draw[arr] (inst) -- (pairs);
+    \draw[arr] (pairs) -- (score);
+    \draw[arr] (score) -- (sort);
+    \draw[arr] (sort) -- (merge);
+    \draw[arr] (merge) -- (val);
+    \draw[arr] (val) -- (cost);
+
+    \node[boxok, text width=12.6cm, minimum height=0.72cm, below=0.42cm of sort] (lemma)
+      {\hlok{Kiểm chứng bổ đề (\texttt{best\_edges}):} xếp cạnh khách--khách của nghiệm PyVRP lên đầu $\implies$ mọi phép ghép đều khả thi $\implies D \le D(\text{PyVRP})$. \textbf{Thực nghiệm: khớp 100/100 instance \texttt{val}.}};
+    \draw[arr, okgreen] (lemma.north -| score) -- (score.south);
+    \draw[arr, okgreen] (cost.south) |- (lemma.east);
+  \end{tikzpicture}
+
+  \vspace{1.5mm}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Kiểm chứng thực nghiệm trên \texttt{val} ($n = 100$)}
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{1.5pt}
+          \item \texttt{best\_edges}: \textbf{0/100} trường hợp có $D > D_{\text{PyVRP}}$; $D/D_{\text{PyVRP}} = \mathbf{1.0000}$ (độ lệch TV $+0.0000\%$).
+          \item \textbf{0/5,275} cạnh khách--khách của nghiệm PyVRP có $s_0 \le 0$.
+          \item Đồng nhất thức $D = \sum 2 d_{0i} - \sum s_0$ có sai số lớn nhất $= \mathbf{0}$ trên toàn bộ \textbf{2,800/2,800} lượt chạy chẩn đoán.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \begin{block}{Ý nghĩa đối với chẩn đoán}
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{1.5pt}
+          \item Đường truyền điểm từ Python sang \texttt{routecraft --method cw-scores} \textbf{chính xác tuyệt đối}.
+          \item Nhãn 3 seed PyVRP \textbf{không phải nút thắt}: sắp theo tần suất thật \texttt{freq} ($\sigma=0$) đạt $D/D_{W0} = \mathbf{0.960}$ ($D/D_{\text{PyVRP}} = 1.011$).
+          \item Nguyên nhân W4 không vượt W2 nằm ở \textbf{chất lượng thứ hạng của $p$}, không phải lỗi cài đặt.
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+% SLIDE 8: Chẩn đoán — Ngưỡng precision@(n-m)
+% =====================================================================
+\begin{frame}{Chẩn đoán (2/3): ngưỡng precision@(n -- m) cần $\approx 0.9$, $p$ chỉ đạt 0.58}
+  \vspace{-3mm}
+  \begin{columns}[T]
+    \begin{column}{0.60\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{pa1-precision.png}
+    \end{column}
+    \begin{column}{0.38\textwidth}
+      \scriptsize
+      \hl{Vì sao \texttt{p\_only} kém W0 +15.8\%?}\\
+      CW tham lam một lượt không sửa được vài phép ghép sai đầu danh sách (\textbf{M4}):
+      \begin{itemize}\setlength{\itemsep}{1.5pt}
+        \item \texttt{freq} ($\sigma = 0$): prec \textbf{0.946}, $D/D_{W0} = \mathbf{0.960}$.
+        \item Nhiễu $\sigma = 0.2$: prec vẫn \textbf{0.900} (AUC \textbf{0.990}), nhưng $D/D_{W0}$ đã vọt lên \textbf{1.027} (tệ hơn W0!).
+        \item Nhiễu $\sigma = 0.3$: prec 0.737 $\Rightarrow$ $D/D_{W0} = 1.410$.
+        \item \texttt{p\_only}: prec chỉ \textbf{0.581} (dù gấp $2.1\times$ W0 là 0.274) $\Rightarrow$ $D/D_{W0} = \mathbf{1.158}$ (+1.11 tuyến).
+      \end{itemize}
+      \vspace{1mm}
+      \begin{block}{Bài học (M3 \& M4)}
+        \scriptsize
+        Thay đuôi $p < 0.8$ bằng $s_0$ (\texttt{two\_phase\_0.8}) cắt \textbf{88\%} thiệt hại ($1.158 \to 1.019$). \texttt{w4\_best} buộc co trọng số $p$ về nhiễu nhẹ quanh $s_0$. \textit{(Ngưỡng $\approx 0.9$ là chỉ dấu: nhiễu Gaussian khác lỗi có cấu trúc.)}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+% SLIDE 9: Chẩn đoán — AUC 0.977 vs 0.89 trên 10-NN; dương giả gần depot
+% =====================================================================
+\begin{frame}{Chẩn đoán (3/3): AUC gộp 0.977 vs 0.89 trên 10-NN; dương giả gần kho}
+  \vspace{-3mm}
+  \begin{columns}[T]
+    \begin{column}{0.53\textwidth}
+      \scriptsize
+      \hl{1. M1 --- AUC gộp bị thổi phồng bởi cặp xa dễ loại:}
+      \begin{itemize}\setlength{\itemsep}{1pt}
+        \item Trên toàn bộ 211,510 cặp ứng viên (\texttt{val}): AUC gộp của $p$ = \textbf{0.977} (0.9768) vs $s_0$ = 0.790.
+        \item Trên tập \textbf{10-NN} (37,210 cặp = 17.6\%, nơi các phép ghép thật sự cạnh tranh): AUC của $p$ tụt còn \textbf{0.891} (0.8905).
+      \end{itemize}
+      \vspace{1mm}
+      \hl{2. M2 --- $p$ hành xử gần $-d_{ij}$, dương giả nằm gần kho:}
+      \begin{itemize}\setlength{\itemsep}{1pt}
+        \item Xếp theo $-d_{ij}$ (\texttt{neg\_dist}): $D/D_{W0} = \mathbf{1.122}$ ($m=9.86$), cùng kiểu suy giảm với \texttt{p\_only} (\textbf{1.158}, $m=10.15$).
+        \item Trong top $(n-m)$ của \texttt{p\_only} (2,201/5,275 dương giả), $\min(d_{0i}, d_{0j})/\bar{d}$ thấp hơn cạnh đúng (\textbf{0.921} vs \textbf{0.964} TB theo instance): ghép sớm các cặp gần kho có savings nhỏ.
+      \end{itemize}
+      \vspace{1mm}
+      \hl{3. Đối chứng nhiễu đều (\texttt{s0\_unif}, 10 seed):}
+      \begin{itemize}\setlength{\itemsep}{1pt}
+        \item $s_0/\bar{d} + 0.1 u$ cho $D/D_{W0} = \mathbf{1.0077}$ vs \texttt{w4\_best} \textbf{0.9971}: $p$ \textbf{có tín hiệu thật}, nhưng không hơn những gì W2 (0.9973) đã có.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \centering
+      \includegraphics[height=5.65cm]{pa1-instance.png}
+      \par\vspace{0.5mm}
+      {\scriptsize \texttt{G-test-0094-n49-k13} (R/RC, chọn tất định gần TV cải thiện): W4 có 16 cạnh dương giả (nét đứt xám) trong top-36 theo $p$.\par}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+% SLIDE 10: Ranh giới thăm dò & mặt đáp ứng gồ ghề
+% =====================================================================
+\begin{frame}{Thăm dò sau Cổng 1: mặt đáp ứng $(\lambda, \mu, \nu)$ gồ ghề quanh oracle}
+  \vspace{-3.5mm}
+  {\setbeamerfont{block title}{size=\footnotesize}%
+  \begin{alertblock}{Ranh giới giao thức (từ slide này đến slide 12)}
+    \scriptsize
+    Đây là \textbf{phân tích thăm dò sau Cổng 1}, nằm ngoài giao thức gốc. Mọi cấu hình đều đăng ký trước trong \texttt{LOG.md}, chọn và khóa hoàn toàn trên \texttt{train}/\texttt{val}, rồi đánh giá \textbf{đúng một lần} trên \texttt{test}.
+  \end{alertblock}}
+
+  \vspace{0.8mm}
+  \centering
+  \includegraphics[height=3.2cm]{pa1-response-surface.png}
+  \par\vspace{0.5mm}
+  \raggedright
+  {\scriptsize \textbf{Chú thích hình:} Lát cắt $R = D/D_{W0}$ theo $(\lambda,\mu)$ tại $\nu_{\text{oracle}} = 0.0$ cho hai bài \texttt{test}. \hlwarn{Lưu ý:} dấu ``W2 gần nhất'' $(1.2, 0.2)$ được vẽ trên lát cắt $\nu = 0$ của oracle; cấu hình W2 thật có $\nu \approx 1.14$ $(1.169, 0.165, 1.141)$.\par}
+
+  \vspace{1mm}
+  {\scriptsize \hl{Độ bền cục bộ ($\pm 0.1$ trên từng trục quanh oracle, TB 16.6--17.1 láng giềng):}
+  $R$ trung bình nhảy từ \textbf{0.9741} $\to$ \textbf{0.9938} trên \texttt{val} ($+0.0198$) và \textbf{0.9778} $\to$ \textbf{0.9955} trên \texttt{test} ($+0.0177$). Đoán trúng oracle trong sai số $\pm 0.1$ cũng chỉ thu hồi \textbf{14.8\%} (\texttt{val}) và \textbf{16.3\%} (\texttt{test}) khoảng trống \texttt{W2 $\to$ oracle}.\par}
+\end{frame}
+
+% =====================================================================
+% SLIDE 11: Đoán và đo — Bộ chọn thất bại, danh mục tĩnh thắng (val)
+% =====================================================================
+\begin{frame}{``Đoán'' hay ``đo''? Bộ chọn thất bại, danh mục tĩnh thắng trên \texttt{val}}
+  \vspace{-3.5mm}
+  {\scriptsize Từ ma trận chi phí lưới $500 \times 8{,}820$ trên \texttt{train}, so sánh trên \texttt{val} ($n = 100$): \hl{đoán} cấu hình bằng bộ chọn 11 đặc trưng (\texttt{kNN}, $k=20$, $K=64$, 5-fold CV) vs \hl{đo} bằng \textbf{danh mục tĩnh tham lam} gồm $k$ bộ cố định (khởi đầu từ W0, lấy nghiệm ngắn nhất).\par}
+
+  \vspace{0.8mm}
+  \renewcommand{\arraystretch}{1.01}
+  \setlength{\tabcolsep}{3.5pt}
+  \scriptsize
+  \begin{tabular}{@{}l r r r c r@{}}
+    \toprule
+    \textbf{Phương pháp (khóa trên \texttt{train})} & \textbf{Lượt} & \textbf{mean $R$} & \textbf{TV vs W2} & \textbf{W/T/L vs W2} & \textbf{Khép W2$\to$orc} \\
+    \midrule
+    W0 / W2 / W4 (đơn lượt) & 1 & 1.000/0.997/0.997 & $+0.00\%$ (W4) & 48/6/46 (W4) & $-11.8/0/+0.6\%$ \\
+    \texttt{per\_class} (27 lớp) & 1 & 0.9983 & $+0.00\%$ & 43/10/47 & $-4.4\%$ \\
+    \texttt{nn\_transfer} (bài gần nhất) & 1 & 1.0017 & $-0.04\%$ & 40/4/56 & $-19.2\%$ \\
+    \texttt{random\_transfer} (20 seed) & 1 & 1.0077 & $-0.44\%$ & 32.9/5.8/61.4 & $-45.1\%$ \\
+    \textbf{\texttt{selector top-1}} (kNN) & 1 & 0.9940 & $+0.00\%$ & 46/10/44 & $+14.1\%$ \\
+    \texttt{selector top-3} (kNN) & 3 & 0.9890 & $+0.28\%$ & 61/12/27 & $+35.6\%$ \\
+    \midrule
+    \textbf{\texttt{portfolio k = 3}} (tĩnh tham lam) & 3 & \textbf{0.9888} & \textbf{$+0.51\%$} & \textbf{65/12/23} & \textbf{$+36.7\%$} \\
+    \textbf{\texttt{portfolio k = 10}} (tĩnh tham lam) & 10 & \textbf{0.9818} & \textbf{$+0.82\%$} & \textbf{77/11/12} & \textbf{$+66.6\%$} \\
+    \texttt{portfolio k = 128} (1.45\% lưới) & 128 & 0.9754 & $+1.61\%$ & 93/6/1 & $+94.4\%$ \\
+    W1-grid (oracle) & 8,820 & 0.9741 & $+1.83\%$ & 94/6/0 & $+100.0\%$ \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.5mm}
+  {\setbeamerfont{block title}{size=\footnotesize}%
+  \begin{block}{Nhận xét}
+    \scriptsize
+    Mọi cách ``đoán'' 1 bộ (\texttt{per\_class}, \texttt{nn\_transfer}, \texttt{selector top-1}) đều không vượt W2 ở trung vị. Ở cùng ngân sách 3 lượt CW, \textbf{danh mục tĩnh} ($0.9888$, $+0.51\%$) vượt \texttt{selector top-3} ($0.9890$, $+0.28\%$) mà không cần trích đặc trưng.
+  \end{block}}
+\end{frame}
+
+% =====================================================================
+% SLIDE 12: Danh mục trên test và đối chứng
+% =====================================================================
+\begin{frame}{Danh mục trên \texttt{test} (thăm dò): $k = 10$ đóng 72\% khoảng trống trong 1.6 ms}
+  \vspace{-3mm}
+  \begin{columns}[T]
+    \begin{column}{0.53\textwidth}
+      \renewcommand{\arraystretch}{1.06}
+      \setlength{\tabcolsep}{2.5pt}
+      \scriptsize
+      \begin{tabular}{@{}l r r r c r@{}}
+        \toprule
+        \textbf{Phương pháp} & \textbf{Gap} & \textbf{$R$ TB} & \textbf{TV $\Delta$} & \textbf{W/T/L} & \textbf{ms} \\
+        \midrule
+        W2 & 5.11\% & 0.9989 & --- & --- & 0.15 \\
+        \texttt{selector top-1} & 5.13\% & 0.9992 & $+0.01\%$ & 72/27/101 & 1.18 \\
+        \texttt{selector top-3} & 4.47\% & 0.9930 & $-0.13\%$ & 118/37/45 & 1.47 \\
+        \texttt{portfolio k=3} & 4.09\% & 0.9893 & $-0.37\%$ & 130/29/41 & 0.47 \\
+        \textbf{\texttt{portfolio k=10}} & \textbf{3.49\%} & \textbf{0.9837} & \textbf{$-0.81\%$} & \textbf{160/22/18} & \textbf{1.56} \\
+        W1-grid (oracle) & 2.85\% & 0.9778 & $-1.35\%$ & 184/16/0 & 671 \\
+        \bottomrule
+      \end{tabular}
+
+      \vspace{1mm}
+      \scriptsize
+      \begin{itemize}\setlength{\itemsep}{1.5pt}
+        \item \hl{\texttt{k=10} vs W2:} Holm $p = \mathbf{2.3\text{e-}26}$, đóng \textbf{71.8\%} khoảng trống \texttt{W2 $\to$ oracle} (rẻ hơn lưới $\approx 430\times$), dẫn đầu ở 9/9 nhóm $n$, kho, khách.
+        \item \hl{Hơn chọn ngẫu nhiên:} với mọi $k \ge 2$, nằm \textbf{dưới phân vị 5\%} của 200 tập ngẫu nhiên chứa W0 ($k=10$: 0.9837 vs 0.9887 $[0.9860, 0.9927]$).
+        \item \hl{Ngang ngân sách W4 (mô tả):} ở $k = 56$ ($\approx 8.54$ ms vs W4 8.56 ms), $R = \mathbf{0.9799}$, TV $\Delta$ vs W4 \textbf{$-1.48\%$} $[-1.67, -1.23]\%$, \textbf{177/3/20} (ngẫu nhiên: 0.9823, $-1.25\%$).
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \centering
+      \includegraphics[width=0.90\textwidth]{pa1-portfolio-curve.png}
+      \par\vspace{0.3mm}
+      \raggedright
+      {\scriptsize Đường cong $k$--chất lượng--thời gian (\texttt{test}, mô tả): tham lam nằm dưới dải 5--95\% ngẫu nhiên và vượt xa W4 ở mốc 8.5 ms ($k=56$).\par}
+      \vspace{0.4mm}
+      {\setbeamerfont{block title}{size=\footnotesize}%
+      \begin{block}{CVRPLIB A/B/P (73 bài, ngoài miền, mô tả)}
+        \scriptsize
+        Danh mục khóa trên \texttt{train} sinh giảm gap TB vs BKS từ 5.42\% (W0) / 4.58\% (W2) xuống \textbf{3.00\%} ($k=10$, 60/11/2, TV $\Delta = -1.13\%$ vs W2; oracle 2.00\%).
+      \end{block}}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+% SLIDE 13: Kết luận — Được nói, không được nói, liên hệ tài liệu & bước tiếp
+% =====================================================================
+\begin{frame}{Kết luận: phạm vi tuyên bố, liên hệ tài liệu và bước tiếp theo}
+  \vspace{-3.5mm}
+  {\setbeamerfont{block title}{size=\footnotesize}%
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+      \begin{block}{Được khẳng định (kết quả âm đứng trước)}
+        \scriptsize
+        \begin{enumerate}\setlength{\itemsep}{0.5pt}
+          \item \textbf{Kết quả âm chốt trước:} trên 200 bài \texttt{test} ($n=20\text{--}99$), W4 \textbf{không hơn W2} (Cổng 1 FAIL; $-0.5\%$ ngoài CI 95\%).
+          \item \textbf{Chẩn đoán:} với CW 1 lượt, thứ hạng đầu danh sách ($\mathrm{prec}@(n-m) \approx 0.9+$) quan trọng hơn AUC (0.977 vs 10-NN 0.891).
+          \item \textbf{Phát hiện thăm dò:} tune theo instance khó đoán từ đặc trưng; danh mục $k = 10$ (1.56 ms) đóng 72\% khoảng trống --- \textbf{baseline rẻ} mọi cách học cho CW nên so.
+        \end{enumerate}
+      \end{block}
+
+      \vspace{0.4mm}
+      {\scriptsize \hl{Liên hệ tài liệu:}
+      \begin{itemize}\setlength{\itemsep}{0.5pt}
+        \item \textbf{Legrand et al. (2021):} không mâu thuẫn (họ so W0, có 2-opt, SubLists); bổ sung so sánh với savings đã tune.
+        \item \textbf{Hamada \& Kashima (2026):} lệch AUC--$D$ khớp động cơ tối ưu thẳng CW (chưa thử RL).
+        \item Savings $(\lambda,\mu,\nu)$ đã có (Paessens 1988; Battarra 2008): không tuyên bố mới về danh mục.
+      \end{itemize}\par}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{alertblock}{KHÔNG khẳng định}
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{0.5pt}
+          \item Không nói ``học điểm cạnh vô ích cho CW'' (chỉ thử HGB, 14 đặc trưng, 2 cách ghép, 1 phân phối).
+          \item Không lấy tốc độ W4 Python (8.56 ms) vs danh mục C++ (1.56 ms) làm chứng cứ thuật toán.
+          \item Không gọi danh mục là ``phương pháp mới đã xác nhận'' (thăm dò sau Cổng 1; A/B/P chỉ mô tả).
+          \item Không nói gap 2.85\%/3.49\% so với tối ưu (PyVRP ngắn), hay kết quả giữ nguyên sau 2-opt.
+        \end{itemize}
+      \end{alertblock}
+
+      \vspace{0.4mm}
+      \begin{block}{Bước tiếp theo}
+        \scriptsize
+        \begin{enumerate}\setlength{\itemsep}{0.5pt}
+          \item Thử sau \textbf{local search (2-opt / relocate)} xem chênh lệch dựng nghiệm còn giữ không.
+          \item Dữ liệu đầy đủ ($\sim$2,000/300/500), nhãn mạnh hơn, kiểm định chuẩn trên \textbf{A $\cup$ B $\cup$ P}.
+          \item Nếu học tiếp cho CW: tối ưu trực tiếp thứ hạng đầu hoặc $D$, so với \textbf{danh mục $k=10$}.
+        \end{enumerate}
+      \end{block}
+    \end{column}
+  \end{columns}}
+\end{frame}
+
+% =====================================================================
+% PHỤ LỤC (BACKUP SLIDES)
+% =====================================================================
+\appendix
+
+% ---------------------------------------------------------------------
+% BACKUP 1: Mối đe dọa tính hợp lệ
+% ---------------------------------------------------------------------
+\begin{frame}{Backup: Mối đe dọa tính hợp lệ (Threats to validity)}
+  \vspace{-3mm}
+  \renewcommand{\arraystretch}{1.04}
+  \setlength{\tabcolsep}{3.5pt}
+  \scriptsize
+  \begin{tabular}{@{}R{3.2cm} R{10.6cm}@{}}
+    \toprule
+    \textbf{Mối đe dọa / câu hỏi} & \textbf{Phản hồi và giới hạn đã kiểm soát} \\
+    \midrule
+    Quy mô thu nhỏ \& chưa có A/B/P cho W4 &
+      500/100/200 đủ thấy hiệu ứng lớn của danh mục và loại trừ ngưỡng $-0.5\%$ của W4 (CI $[-0.038, +0.232]\%$). Cổng 1 không đạt $\Rightarrow$ dừng đúng giao thức; không tuyên bố về A/B/P cho W4. \\
+    Trượt Cổng 1 mới tìm cái thắng? &
+      Mọi thử nghiệm sau Cổng 1 đều đăng ký trước trong \texttt{LOG.md} với quy tắc khóa trên \texttt{train}/\texttt{val}; \texttt{test} chạy 1 lần; Holm trên toàn nhóm vs W2. Vòng thử đặc trưng sau Cổng 1 không dùng. \\
+    Nhãn PyVRP 3 seed ngắn quá yếu? &
+      Nhãn không phải nút thắt: \texttt{freq} đạt prec 0.946 và $D/D_{W0} = 0.960$ (vs $p$ chỉ 0.581). Mọi kết luận dùng tỉ số tương đối ($D/D_{W0}$, $\Delta$ vs W2); gap là cận dưới của gap thật. \\
+    Mô hình / đặc trưng khác? &
+      Chưa trả lời được. Chỉ đặt thanh chắn định lượng: sắp thuần theo điểm cần $\mathrm{prec}@(n-m) \approx 0.9+$. \\
+    Danh mục chỉ chạy nhiều lần? &
+      Tốn $k\times$ lượt CW, nhưng vượt phân vị 5\% của 200 tập ngẫu nhiên cùng cỡ ở mọi $k \ge 2$ $\implies$ chọn bộ có ích thật. Rẻ hơn lưới $\approx 430\times$ mà giữ 72\% lợi ích. \\
+    Không có local search (2-opt) &
+      Chưa biết chênh lệch dựng nghiệm có co lại sau 2-opt không; đây là ưu tiên bước tiếp theo. \\
+    Sai khác 1-ULP (3/2,000 lượt) &
+      Do làm tròn tham số trong \texttt{locked.json} lệch 1-ULP so với lưới \texttt{float64} (best-of-10 lệch 1/200 bài). Truyền đúng tọa độ \texttt{matrix.npz} khớp 0/2,000 sai lệch. \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+% ---------------------------------------------------------------------
+% BACKUP 2: Thử nghiệm W2 + kappa * p
+% ---------------------------------------------------------------------
+\begin{frame}{Backup: Thử nghiệm thăm dò $s_{W2} + \kappa \cdot \bar{d} \cdot p$ (\texttt{val} và \texttt{test})}
+  \vspace{-3mm}
+  \footnotesize
+  Kiểm tra liệu xác suất cạnh $p(i,j)$ có bổ sung thông tin vượt trên $s_{W2}$ hay không ($\kappa = 0$ khớp W2 chính xác 100/100 bài \texttt{val}). Quy tắc chốt trước: chọn $\arg\min_\kappa \mathrm{mean}(D/D_{W0})$ trên \texttt{val}, dừng nếu cải thiện TB $< 0.1\%$.
+
+  \vspace{1.5mm}
+  \renewcommand{\arraystretch}{1.14}
+  \setlength{\tabcolsep}{4pt}
+  \scriptsize
+  \begin{tabular}{@{}l r r r r c r r@{}}
+    \toprule
+    \textbf{Tập \& $\kappa$} & \textbf{$D/D_{W0}$ TB} & \textbf{$D/D_{W0}$ TV} & \textbf{TB vs W2} & \textbf{TV vs W2} & \textbf{W/T/L} & \textbf{Wilcoxon $p$} & \textbf{$m$ TB} \\
+    \midrule
+    \texttt{val}, $\kappa = 0$ (W2) & 0.9973 & 1.0000 & $+0.00\%$ & $+0.00\%$ & 0/100/0 & 1.000 & 9.10 \\
+    \texttt{val}, $\kappa = 0.05$ & 0.9980 & 1.0001 & $-0.08\%$ & $+0.00\%$ & 43/13/44 & 0.534 & 9.18 \\
+    \textbf{\texttt{val}, $\kappa = 0.1$ (chọn)} & \textbf{0.9950} & \textbf{0.9967} & \textbf{$+0.22\%$} & \textbf{$+0.08\%$} & \textbf{55/6/39} & \textbf{0.071} & \textbf{9.17} \\
+    \texttt{val}, $\kappa = 0.2$ & 1.0017 & 1.0031 & $-0.46\%$ & $-0.33\%$ & 38/1/61 & 0.984 & 9.26 \\
+    \texttt{val}, $\kappa = 0.5$ & 1.0215 & 1.0186 & $-2.45\%$ & $-1.82\%$ & 24/0/76 & 1.000 & 9.43 \\
+    \midrule
+    \textbf{\texttt{test}, $\kappa = 0.1$ (khóa)} & \textbf{1.0008} & --- & \textbf{$-0.19\%$} & \textbf{$-0.13\%$} & \textbf{84/5/111} & \textbf{0.968} & \textbf{8.82} \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{2mm}
+  \begin{alertblock}{Bài học về nhiễu chọn trên \texttt{val}}
+    \scriptsize
+    Trên \texttt{val}, $\kappa = 0.1$ vượt ngưỡng dừng 0.1\% nhưng tín hiệu yếu ($p = 0.071$) và \textbf{không đơn điệu} ($\kappa = 0.05$ kém hơn W2). Khi khóa chạy 1 lần trên \texttt{test} ($n = 200$), lợi ích biến mất hoàn toàn (TV $\Delta = +0.125\%$, CI $[+0.000, +0.256]\%$, Holm $p = 1.000$, kiểm định dấu 2 phía $p = 0.062$).
+  \end{alertblock}
+\end{frame}
+
+% ---------------------------------------------------------------------
+% BACKUP 3: Chi tiết bộ chọn kNN và khả năng dự đoán
+% ---------------------------------------------------------------------
+\begin{frame}{Backup: Chi tiết bộ chọn theo instance và phân tích khả năng dự đoán}
+  \vspace{-3mm}
+  \scriptsize
+  \begin{columns}[T]
+    \begin{column}{0.51\textwidth}
+      \hl{Thiết kế chọn mô hình (5-fold CV trên \texttt{train}, $n = 500$):}
+      \begin{itemize}\setlength{\itemsep}{1.5pt}
+        \item \textbf{Đặc trưng:} 11 đặc trưng mức instance trích trực tiếp từ tệp \texttt{.vrp}, chuẩn hóa z-score bên trong từng fold.
+        \item \textbf{Không gian 64 ứng viên:}
+          \begin{itemize}\setlength{\itemsep}{1pt}
+            \item \texttt{kNN}: $k \in \{1, 3, 5, 10, 20, 40\}$, \texttt{weights} $\in \{\text{uniform}, \text{distance}\}$, tập ứng viên $P_K$ với $K \in \{16, 32, 64, 128\}$.
+            \item \texttt{HistGradientBoostingRegressor} (1 mô hình / cấu hình trong $P_K$): \texttt{depth} $\in \{2, 3\}$, \texttt{iter} $\in \{100, 200\}$.
+          \end{itemize}
+        \item \textbf{Ứng viên thắng CV (mục tiêu \texttt{mean R top-1}):} \texttt{kNN} ($k = 20$, \texttt{uniform}, $K = 64$), CV top-1 = \textbf{0.9977 $\pm$ 0.0015}, CV top-3 = 0.9914.
+        \item Toàn bộ top-10 CV đều là \texttt{kNN} trơn ($k = 20..40$, $0.9977\text{--}0.9982$); HGBR tốt nhất chỉ đạt \textbf{0.9994} $\implies$ tín hiệu yếu, dễ quá khớp.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \begin{block}{Phân rã thời gian TV (\texttt{test}, Release, \texttt{--jobs 1})}
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{1.5pt}
+          \item \texttt{W0} / \texttt{W2}: 0.163 ms / 0.152 ms (thuần C++).
+          \item \texttt{portfolio k=3} / \texttt{k=10}: 0.468 / 1.562 ms (p95: 1.23 / 4.07 ms).
+          \item \texttt{selector} Python: \textbf{1.004 ms} (11 đặc trưng 0.467 + kNN 0.513 ms) $\Rightarrow$ \texttt{top-1}: 1.182 ms, \texttt{top-3}: 1.473 ms.
+          \item \texttt{W4} Python: \textbf{8.376 ms} (14 đặc trưng 1.097 + HGB 5.037 + CSV 2.330 ms) + CW 0.155 ms = 8.556 ms.
+        \end{itemize}
+      \end{block}
+
+      \vspace{1mm}
+      \begin{block}{Phân tích chuyển giao (\texttt{train $\to$ val})}
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item \texttt{per\_class} (27 lớp kho $\times$ khách $\times$ tam phân vị $r$): $R = 0.9983$ ($-4.4\%$ khoảng trống).
+          \item \texttt{nn\_transfer} (bài gần nhất): $R = 1.0017$ (kém W0).
+          \item \texttt{random\_transfer} (20 seed): $R = 1.0077 \pm 0.0029$.
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------
+% BACKUP 4: Bảng CVRPLIB A, B, P (ngoài miền, chỉ mô tả)
+% ---------------------------------------------------------------------
+\begin{frame}{Backup: Danh mục đã khóa trên CVRPLIB A, B, P (ngoài miền, chỉ mô tả)}
+  \vspace{-3mm}
+  \scriptsize
+  Danh mục chọn trên \texttt{train} sinh, \textbf{không chỉnh trên A/B/P}; không phải tiêu chí chính của giao thức. Đủ 73/73 hợp lệ, khớp W0 với \texttt{baseline-nn-cw.csv} 73/73.
+
+  \vspace{1.2mm}
+  \begin{columns}[T]
+    \begin{column}{0.61\textwidth}
+      \renewcommand{\arraystretch}{1.05}
+      \setlength{\tabcolsep}{2.5pt}
+      \scriptsize
+      \begin{tabular}{@{}l l r r r r@{}}
+        \toprule
+        \textbf{Tập} & \textbf{Phương pháp} & \textbf{$n$} & \textbf{Gap TB} & \textbf{Gap TV} & \textbf{$m-k$} \\
+        \midrule
+        A & W0 / W2 & 27 & 5.11 / 3.94 & 4.37 / 4.15 & +0.30 / +0.19 \\
+        A & \texttt{k=3}/\textbf{\texttt{k=10}}/orc & 27 & 3.40/\textbf{2.90}/2.16 & 3.13/\textbf{2.77}/2.12 & +0.30/+0.26/+0.07 \\
+        \midrule
+        B & W0 / W2 & 23 & 4.10 / 3.81 & 3.36 / 3.30 & +0.35 / +0.26 \\
+        B & \texttt{k=3}/\textbf{\texttt{k=10}}/orc & 23 & 3.49/\textbf{2.62}/1.87 & 2.97/\textbf{2.74}/1.83 & +0.30/+0.22/+0.17 \\
+        \midrule
+        P & W0 / W2 & 23 & 7.11 / 6.11 & 7.65 / 6.31 & +0.39 / +0.57 \\
+        P & \texttt{k=3}/\textbf{\texttt{k=10}}/orc & 23 & 4.84/\textbf{3.48}/1.94 & 4.89/\textbf{3.79}/2.30 & +0.48/+0.43/+0.30 \\
+        \midrule
+        \textbf{Tổng} & W0 & 73 & 5.42\% & 5.23\% & +0.34 \\
+        \textbf{Tổng} & W2 & 73 & 4.58\% & 4.32\% & +0.33 \\
+        \textbf{Tổng} & \texttt{portfolio k=3} & 73 & 3.88\% & 3.36\% & +0.36 \\
+        \textbf{Tổng} & \textbf{\texttt{portfolio k=10}} & \textbf{73} & \textbf{3.00\%} & \textbf{2.94\%} & \textbf{+0.30} \\
+        \textbf{Tổng} & W1-grid (oracle) & 73 & 2.00\% & 2.16\% & +0.18 \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.37\textwidth}
+      \hl{So sánh cặp (73 bài):}
+      \vspace{0.8mm}
+
+      \renewcommand{\arraystretch}{1.12}
+      \setlength{\tabcolsep}{2.5pt}
+      \begin{tabular}{@{}l c r r@{}}
+        \toprule
+        \textbf{Cặp} & \textbf{W/T/L} & \textbf{TV $\Delta$} & \textbf{TB $\Delta$} \\
+        \midrule
+        \textbf{\texttt{k=10} vs W2} & \textbf{60/11/2} & \textbf{$-1.13\%$} & \textbf{$-1.49\%$} \\
+        \texttt{k=10} vs W0 & 65/8/0 & $-1.81\%$ & $-2.25\%$ \\
+        \texttt{k=3} vs W2 & 46/12/15 & $-0.50\%$ & $-0.66\%$ \\
+        \texttt{k=3} vs W0 & 47/26/0 & $-0.69\%$ & $-1.43\%$ \\
+        \bottomrule
+      \end{tabular}
+
+      \vspace{2mm}
+      \begin{block}{Lưu ý về BKS trên A/B/P}
+        \scriptsize
+        BKS của A, B, P là tối ưu khi cố định \textbf{đúng $k$ xe}. Đề tài không giới hạn xe nên $m < k$ có thể cho $D < \text{BKS}$ (gap âm) mà vẫn hợp lệ. Tham số đọc đúng tọa độ \texttt{float64} từ \texttt{matrix.npz}.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------
+% BACKUP 5: Thành phần danh mục k=10 và phân tách nhóm trên test
+% ---------------------------------------------------------------------
+\begin{frame}{Backup: Thành phần danh mục $k = 10$ và phân tách nhóm trên \texttt{test}}
+  \vspace{-3mm}
+  \begin{columns}[T]
+    \begin{column}{0.44\textwidth}
+      \scriptsize\hl{10 cấu hình đã khóa (đóng góp trên \texttt{test}, $n = 200$):}
+      \vspace{0.8mm}
+
+      \renewcommand{\arraystretch}{1.08}
+      \setlength{\tabcolsep}{3.5pt}
+      \scriptsize
+      \begin{tabular}{@{}r r r r r r@{}}
+        \toprule
+        \textbf{Hạng} & \textbf{$\lambda$} & \textbf{$\mu$} & \textbf{$\nu$} & \textbf{Số bài} & \textbf{Tỉ lệ} \\
+        \midrule
+        1 & 1.0 & 0.0 & 0.0 & 34 & 17.0\% \\
+        2 & 1.5 & 0.4 & 0.0 & 32 & 16.0\% \\
+        3 & 1.4 & 0.0 & 1.3 & 21 & 10.5\% \\
+        4 & 1.1 & 0.2 & 0.8 & 19 & 9.5\% \\
+        5 & 1.9 & 0.9 & 1.9 & 27 & 13.5\% \\
+        6 & 0.8 & 0.0 & 0.1 & 15 & 7.5\% \\
+        7 & 2.0 & 0.7 & 1.6 & 13 & 6.5\% \\
+        8 & 0.5 & 0.2 & 1.3 & 2 & 1.0\% \\
+        9 & 1.1 & 0.0 & 0.0 & 22 & 11.0\% \\
+        10 & 1.2 & 0.7 & 0.6 & 15 & 7.5\% \\
+        \bottomrule
+      \end{tabular}
+      \par\vspace{1mm}
+      {\scriptsize Phá hòa theo thứ tự danh mục (trùng 200/200 với phá hòa theo số tuyến). Ba cấu hình đầu là danh mục $k = 3$.}
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      \scriptsize\hl{Phân tách $D/D_{W0}$ TB theo nhóm (\texttt{test}, mô tả):}
+      \vspace{0.8mm}
+
+      \renewcommand{\arraystretch}{1.08}
+      \setlength{\tabcolsep}{3pt}
+      \scriptsize
+      \begin{tabular}{@{}l r r r r r r@{}}
+        \toprule
+        \textbf{Nhóm} & \textbf{$n$} & \textbf{W2} & \textbf{W4} & \textbf{\texttt{k=3}} & \textbf{\texttt{k=10}} & \textbf{Oracle} \\
+        \midrule
+        $n \in [20, 46]$ & 68 & 0.9992 & 1.0008 & 0.9874 & \textbf{0.9811} & 0.9759 \\
+        $n \in [47, 72]$ & 64 & 1.0007 & 1.0001 & 0.9906 & \textbf{0.9834} & 0.9783 \\
+        $n \in [73, 99]$ & 68 & 0.9970 & 1.0010 & 0.9901 & \textbf{0.9866} & 0.9791 \\
+        \midrule
+        Kho C (tâm) & 66 & 0.9964 & 0.9985 & 0.9886 & \textbf{0.9833} & 0.9767 \\
+        Kho E (lệch) & 65 & 1.0060 & 1.0049 & 0.9908 & \textbf{0.9849} & 0.9788 \\
+        Kho R (ngẫu nhiên) & 69 & 0.9946 & 0.9987 & 0.9886 & \textbf{0.9831} & 0.9778 \\
+        \midrule
+        Khách C (cụm) & 67 & 1.0030 & 1.0093 & 0.9942 & \textbf{0.9860} & 0.9803 \\
+        Khách R (đều) & 71 & 0.9938 & 0.9948 & 0.9860 & \textbf{0.9816} & 0.9748 \\
+        Khách RC (hỗn hợp) & 62 & 1.0003 & 0.9980 & 0.9878 & \textbf{0.9837} & 0.9783 \\
+        \bottomrule
+      \end{tabular}
+      \par\vspace{1mm}
+      {\scriptsize W2 kém W0 ở kho lệch góc (E: 1.0060) và khách gom cụm (C: 1.0030), trong khi \texttt{portfolio k=10} dẫn đầu ở \textbf{9/9 nhóm}.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\end{document}
