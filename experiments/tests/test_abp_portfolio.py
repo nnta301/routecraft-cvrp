@@ -185,9 +185,40 @@ class TestSummaryAndBaselineCheck(unittest.TestCase):
 
 
 class TestFiguresHelpers(unittest.TestCase):
-    """Kiểm tra chọn instance minh họa và smoke test xuất hình PNG/SVG."""
+    """Kiểm tra chọn instance minh họa, trích cạnh dương tính giả W4 và smoke test xuất hình PNG/SVG."""
 
-    def test_pick_illustration_instance_filters_and_ranks(self):
+    def test_select_illustration_instance_rule_and_tie_break(self):
+        # Bảng nhỏ kiểm tra:
+        # - Trung vị (D_W4 - D_port10)/D_W0 tính trên TẤT CẢ các hàng có D_W4 > D_port10:
+        #   big (0.04), w0win (0.02), w2eq (0.02), cand_b (0.03), cand_a (0.01) -> 5 giá trị: [0.01, 0.02, 0.02, 0.03, 0.04] -> trung vị = 0.02.
+        # - Hàng w4le có D_W4 <= D_port10 nên KHÔNG tính vào trung vị và bị loại khỏi ứng viên.
+        # - big (n=75 > 60), w0win (port10_is_w0=True), w2eq (D_W2 == D_port10) đều bị loại khỏi ứng viên dù gần/bằng trung vị.
+        # - Hai ứng viên hợp lệ cand_b (chỉ số 10, diff=0.01) và cand_a (chỉ số 2, diff=0.01) hòa khoảng cách tới trung vị -> chọn chỉ số nhỏ hơn (2).
+        table = [
+            {"instance": "G-test-0001-n75-k5", "customers": 75, "d_w0": 1000.0, "d_w2": 990.0, "d_w4": 1000.0, "d_port10": 960.0, "port10_is_w0": False},
+            {"instance": "G-test-0003-n40-k3", "customers": 40, "d_w0": 1000.0, "d_w2": 1010.0, "d_w4": 1020.0, "d_port10": 1000.0, "port10_is_w0": True},
+            {"instance": "G-test-0004-n40-k3", "customers": 40, "d_w0": 1000.0, "d_w2": 980.0, "d_w4": 1000.0, "d_port10": 980.0, "port10_is_w0": False},
+            {"instance": "G-test-0005-n40-k3", "customers": 40, "d_w0": 1000.0, "d_w2": 990.0, "d_w4": 970.0, "d_port10": 980.0, "port10_is_w0": False},
+            {"instance": "G-test-0010-n45-k4", "customers": 45, "d_w0": 1000.0, "d_w2": 990.0, "d_w4": 1010.0, "d_port10": 980.0, "port10_is_w0": False},
+            {"instance": "G-test-0002-n50-k4", "customers": 50, "d_w0": 1000.0, "d_w2": 995.0, "d_w4": 990.0, "d_port10": 980.0, "port10_is_w0": False},
+        ]
+        chosen, top5, stats = figs.select_illustration_instance(table, max_customers=60)
+        self.assertEqual(stats["num_w4_gt_port10"], 5)
+        self.assertEqual(stats["num_eligible"], 2)
+        self.assertAlmostEqual(stats["median_rel_diff_w4_vs_port10"], 0.02, places=12)
+        self.assertEqual(chosen["instance"], "G-test-0002-n50-k4")
+        self.assertEqual([c["instance"] for c in top5], ["G-test-0002-n50-k4", "G-test-0010-n45-k4"])
+
+        # Nếu thêm một ứng viên gần trung vị hơn (0.022, diff=0.002), nó phải thắng dù chỉ số lớn hơn.
+        table_with_closer = list(table) + [
+            {"instance": "G-test-0099-n35-k3", "customers": 35, "d_w0": 1000.0, "d_w2": 990.0, "d_w4": 1002.0, "d_port10": 980.0, "port10_is_w0": False},
+        ]
+        chosen2, _, stats2 = figs.select_illustration_instance(table_with_closer, max_customers=60)
+        # 6 giá trị >0: [0.01, 0.02, 0.02, 0.022, 0.03, 0.04] -> trung vị = 0.021; 0.022 cách 0.001 < 0.009.
+        self.assertAlmostEqual(stats2["median_rel_diff_w4_vs_port10"], 0.021, places=12)
+        self.assertEqual(chosen2["instance"], "G-test-0099-n35-k3")
+
+    def test_pick_illustration_instance_from_csvs(self):
         with tempfile.TemporaryDirectory() as tmp:
             manifest_path = os.path.join(tmp, "manifest.csv")
             final_path = os.path.join(tmp, "pa1-final-test.csv")
@@ -195,30 +226,46 @@ class TestFiguresHelpers(unittest.TestCase):
             with open(manifest_path, "w", encoding="utf-8", newline="\n") as f:
                 w = csv.writer(f)
                 w.writerow(["instance", "split", "seed", "customers", "capacity", "total_demand", "k_min", "depot_mode", "customer_mode", "demand_mode", "r"])
-                # Bị loại vì n > 60.
-                w.writerow(["G-test-big", "test", 1, 75, 100, 300, 3, "E", "C", "UNIT", 5.0])
-                # Bị loại vì depot=C và customer=R.
-                w.writerow(["G-test-cr", "test", 2, 40, 100, 200, 2, "C", "R", "UNIT", 5.0])
-                # Hợp lệ 1: hiệu = 300.
-                w.writerow(["G-test-ok1", "test", 3, 50, 100, 250, 3, "E", "R", "UNIT", 5.0])
-                # Hợp lệ 2: hiệu = 500 -> phải được chọn.
-                w.writerow(["G-test-ok2", "test", 4, 45, 100, 220, 3, "R", "C", "UNIT", 5.0])
+                w.writerow(["G-test-0001-n75-k5", "test", 1, 75, 100, 300, 3, "E", "C", "UNIT", 5.0])
+                w.writerow(["G-test-0002-n40-k3", "test", 2, 40, 100, 200, 2, "C", "R", "UNIT", 5.0])
+                w.writerow(["G-test-0003-n50-k3", "test", 3, 50, 100, 250, 3, "E", "R", "UNIT", 5.0])
+                w.writerow(["G-test-0004-n45-k3", "test", 4, 45, 100, 220, 3, "R", "C", "UNIT", 5.0])
 
             with open(final_path, "w", encoding="utf-8", newline="\n") as f:
                 w = csv.writer(f)
                 w.writerow(["instance", "method", "total_distance", "num_routes", "gap_pct", "d_over_d_w0", "method_time_ms"])
                 rows = [
-                    ("G-test-big", "W4", 2000, 5), ("G-test-big", "portfolio_k10", 1000, 4),
-                    ("G-test-cr", "W4", 2000, 5), ("G-test-cr", "portfolio_k10", 1100, 4),
-                    ("G-test-ok1", "W4", 1300, 4), ("G-test-ok1", "portfolio_k10", 1000, 3),
-                    ("G-test-ok2", "W4", 1500, 4), ("G-test-ok2", "portfolio_k10", 1000, 3),
+                    # n > 60, rel = 0.10
+                    ("G-test-0001-n75-k5", "W0", 1000, 5), ("G-test-0001-n75-k5", "W2", 950, 5), ("G-test-0001-n75-k5", "W4", 1000, 5), ("G-test-0001-n75-k5", "portfolio_k10", 900, 4),
+                    # port10 == W0 -> bị loại, rel = 0.02
+                    ("G-test-0002-n40-k3", "W0", 1000, 3), ("G-test-0002-n40-k3", "W2", 1010, 3), ("G-test-0002-n40-k3", "W4", 1020, 3), ("G-test-0002-n40-k3", "portfolio_k10", 1000, 3),
+                    # hợp lệ, rel = 0.03 -> gần trung vị 0.025 nhất
+                    ("G-test-0003-n50-k3", "W0", 1000, 3), ("G-test-0003-n50-k3", "W2", 995, 3), ("G-test-0003-n50-k3", "W4", 1010, 4), ("G-test-0003-n50-k3", "portfolio_k10", 980, 3),
+                    # hợp lệ, rel = 0.01 -> xa trung vị 0.025 hơn
+                    ("G-test-0004-n45-k3", "W0", 1000, 3), ("G-test-0004-n45-k3", "W2", 995, 3), ("G-test-0004-n45-k3", "W4", 990, 4), ("G-test-0004-n45-k3", "portfolio_k10", 980, 3),
                 ]
                 for inst, m, d, r in rows:
                     w.writerow([inst, m, d, r, 1.0, 1.0, 0.1])
 
-            chosen, _ = figs.pick_illustration_instance(final_path, manifest_path, max_customers=60)
-            self.assertEqual(chosen["instance"], "G-test-ok2")
-            self.assertAlmostEqual(chosen["delta_w4_minus_port10"], 500.0)
+            chosen, _, stats = figs.pick_illustration_instance(
+                final_path,
+                manifest_path,
+                portfolio_locked=None,
+                matrix_npz=None,
+                max_customers=60,
+            )
+            self.assertAlmostEqual(stats["median_rel_diff_w4_vs_port10"], 0.025, places=12)
+            self.assertEqual(chosen["instance"], "G-test-0003-n50-k3")
+
+    def test_find_w4_false_positive_edges(self):
+        # Nghiệm PyVRP tốt nhất có 2 cạnh khách-khách: (1, 2) và (3, 4) -> k = n - m = 2.
+        best_routes = [[1, 2], [3, 4]]
+        pairs = np.array([[1, 2], [1, 3], [2, 4], [3, 4]], dtype=np.int64)
+        # Top-2 theo p là (1, 3) (FP) và (1, 2) (TP).
+        p_scores = np.array([0.8, 0.9, 0.2, 0.5], dtype=np.float64)
+        fp_edges, k = figs.find_w4_false_positive_edges(pairs, p_scores, best_routes)
+        self.assertEqual(k, 2)
+        self.assertEqual(fp_edges, [(1, 3)])
 
     def test_plot_precision_and_instance_smoke(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -247,7 +294,11 @@ class TestFiguresHelpers(unittest.TestCase):
             self.assertLess(info1["png_bytes"], figs.MAX_PNG_BYTES)
             self.assertTrue(os.path.isfile(p_svg))
             with open(p_svg, "rb") as f:
-                self.assertNotIn(b"\r\n", f.read())
+                svg_bytes = f.read()
+                self.assertNotIn(b"\r\n", svg_bytes)
+                svg_text = svg_bytes.decode("utf-8")
+                self.assertIn("best_edges (cạnh của nghiệm PyVRP tốt nhất)", svg_text)
+                self.assertNotIn("tối ưu", svg_text.lower())
 
             vrp = feat.VrpInstance(
                 name="toy",
@@ -260,17 +311,21 @@ class TestFiguresHelpers(unittest.TestCase):
                 "W0": {"total_distance": 40, "num_routes": 2, "routes": [[0, 1, 2, 0], [0, 3, 0]]},
                 "W2": {"total_distance": 42, "num_routes": 2, "routes": [[0, 1, 0], [0, 2, 3, 0]]},
                 "W4": {"total_distance": 44, "num_routes": 2, "routes": [[0, 1, 3, 0], [0, 2, 0]]},
-                "portfolio_k10": {"total_distance": 40, "num_routes": 2, "routes": [[0, 1, 2, 0], [0, 3, 0]]},
-                "portfolio_k10_config": {"rank": 1, "col_idx": 3969, "lambda": 1.0, "mu": 0.0, "nu": 0.0},
+                "portfolio_k10": {"total_distance": 38, "num_routes": 2, "routes": [[0, 1, 2, 0], [0, 3, 0]]},
+                "portfolio_k10_config": {"rank": 2, "col_idx": 6258, "lambda": 1.5, "mu": 0.4, "nu": 0.0},
             }
             i_png = os.path.join(tmp, "inst.png")
             i_svg = os.path.join(tmp, "inst.svg")
-            info2 = figs.plot_instance_routes_figure(vrp, meta, sols, i_png, i_svg, dpi=150)
+            info2 = figs.plot_instance_routes_figure(
+                vrp, meta, sols, i_png, i_svg, dpi=125, w4_fp_edges=[(1, 3)]
+            )
             self.assertGreater(info2["png_bytes"], 0)
             self.assertLess(info2["png_bytes"], figs.MAX_PNG_BYTES)
             self.assertTrue(os.path.isfile(i_svg))
             with open(i_svg, "rb") as f:
-                self.assertNotIn(b"\r\n", f.read())
+                i_svg_bytes = f.read()
+                self.assertNotIn(b"\r\n", i_svg_bytes)
+                self.assertIn("Dương tính giả", i_svg_bytes.decode("utf-8"))
 
 
 if __name__ == "__main__":

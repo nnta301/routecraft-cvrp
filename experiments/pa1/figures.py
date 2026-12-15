@@ -9,6 +9,7 @@ import csv
 import json
 import math
 import os
+import re
 import subprocess
 import sys
 
@@ -24,13 +25,17 @@ if _THIS_DIR not in sys.path:
     sys.path.insert(0, _THIS_DIR)
 
 import abp_portfolio as abp  # noqa: E402
+import diagnose_w4 as dw4  # noqa: E402
 import evaluate as ev  # noqa: E402
 import features as feat  # noqa: E402
+import train_w4 as tw4  # noqa: E402
 
 DEFAULT_FIG1_CSV = "runtime-output/pa1/diag/fig1_points.csv"
 DEFAULT_FINAL_TEST_CSV = "experiments/results/pa1-final-test.csv"
 DEFAULT_MANIFEST_CSV = "runtime-output/pa1/instances/manifest.csv"
 DEFAULT_INSTANCES_DIR = "runtime-output/pa1/instances"
+DEFAULT_LABELS_DIR = "runtime-output/pa1/labels"
+DEFAULT_W4_DIR = "runtime-output/pa1/w4"
 DEFAULT_W4_SCORES_DIR = "runtime-output/pa1/w4/scores/test"
 DEFAULT_PORTFOLIO_LOCKED = abp.DEFAULT_PORTFOLIO_LOCKED
 DEFAULT_MATRIX_NPZ = abp.DEFAULT_MATRIX_NPZ
@@ -40,6 +45,7 @@ DEFAULT_OUT_DIR = "experiments/results/figures"
 DEFAULT_META_OUT = "runtime-output/pa1/figures/summary.json"
 DEFAULT_AFFINITY = 0x015
 DEFAULT_DPI = 150
+DEFAULT_INSTANCE_DPI = 125
 MAX_PNG_BYTES = 500 * 1024
 
 FREQ_CHAIN = (
@@ -208,7 +214,7 @@ def plot_precision_figure(fig1_csv, out_png, out_svg, dpi=DEFAULT_DPI):
 
     # Các điểm mốc chính với ký hiệu và màu phân biệt rõ (bảng màu thân thiện mù màu).
     marker_specs = [
-        ("best_edges", "best_edges", "best_edges (nhãn tối ưu)", "#009E73", "*", 165, (14, 38), "right", "bottom", 6),
+        ("best_edges", "best_edges", "best_edges (cạnh của nghiệm PyVRP tốt nhất)", "#009E73", "*", 165, (14, 38), "right", "bottom", 6),
         ("w0", "W0", "W0 (s0 cổ điển)", "#111827", "s", 56, (-18, -24), "right", "top", 5),
         ("w4_best", "w4_best", "w4_best (s0/dbar + 0,1·p)", "#E69F00", "D", 66, (20, -24), "left", "top", 6),
         ("s0_unif", "s0_unif", "s0_unif (nhiễu đều, 10 seed)", "#9467bd", "^", 62, (14, 24), "left", "bottom", 7),
@@ -272,8 +278,114 @@ def plot_precision_figure(fig1_csv, out_png, out_svg, dpi=DEFAULT_DPI):
     }
 
 
-def pick_illustration_instance(final_test_csv, manifest_csv, max_customers=60):
-    """Chọn một instance test có depot_mode='E' hoặc customer_mode='C', n <= max_customers với hiệu D_W4 - D_port10 lớn nhất."""
+def _instance_sort_key(rec):
+    """Khóa sắp xếp phá hòa theo chỉ số instance nhỏ hơn (tất định)."""
+    if "instance_index" in rec and rec["instance_index"] is not None:
+        return (0, int(rec["instance_index"]), str(rec["instance"]))
+    name = str(rec["instance"])
+    m = re.search(r"(\d+)", name)
+    if m:
+        return (0, int(m.group(1)), name)
+    return (1, 0, name)
+
+
+def select_illustration_instance(records, max_customers=60):
+    """Chọn tất định một instance test tiêu biểu theo quy tắc gần trung vị (D_W4 - D_port10)/D_W0.
+
+    Quy tắc:
+    1) Tính trung vị của (D_W4 - D_port10) / D_W0 trên toàn bộ các instance test có D_W4 > D_port10.
+    2) Lọc các ứng viên thỏa đồng thời:
+       - n <= max_customers;
+       - cấu hình tốt nhất của portfolio k = 10 không phải W0 = (1, 0, 0);
+       - D_W4 > D_port10 và D_W2 > D_port10.
+    3) Chọn ứng viên có |(D_W4 - D_port10)/D_W0 - median| nhỏ nhất; hòa chọn chỉ số instance nhỏ hơn.
+    """
+    ratios_w4_gt_port10 = []
+    for rec in records:
+        d_w0 = float(rec["d_w0"])
+        d_w4 = float(rec["d_w4"])
+        d_port10 = float(rec["d_port10"])
+        if not (math.isfinite(d_w0) and d_w0 > 0.0):
+            raise ValueError(f"D_W0 không hợp lệ cho {rec.get('instance')}: {d_w0}")
+        if d_w4 > d_port10:
+            ratios_w4_gt_port10.append((d_w4 - d_port10) / d_w0)
+
+    if not ratios_w4_gt_port10:
+        raise ValueError("Không có instance test nào thỏa D_W4 > D_port10 để tính trung vị.")
+
+    median_ratio = float(np.median(ratios_w4_gt_port10))
+
+    candidates = []
+    for rec in records:
+        n_cust = int(rec["customers"])
+        d_w0 = float(rec["d_w0"])
+        d_w2 = float(rec["d_w2"])
+        d_w4 = float(rec["d_w4"])
+        d_port10 = float(rec["d_port10"])
+        port10_is_w0 = bool(rec["port10_is_w0"])
+
+        if n_cust > max_customers:
+            continue
+        if port10_is_w0:
+            continue
+        if not (d_w4 > d_port10 and d_w2 > d_port10):
+            continue
+
+        rel_diff = (d_w4 - d_port10) / d_w0
+        abs_diff_to_median = abs(rel_diff - median_ratio)
+        cand = dict(rec)
+        cand["delta_w4_minus_port10"] = float(d_w4 - d_port10)
+        cand["rel_diff_w4_vs_port10"] = float(rel_diff)
+        cand["abs_diff_to_median"] = float(abs_diff_to_median)
+        candidates.append(cand)
+
+    if not candidates:
+        raise ValueError("Không tìm thấy instance test nào thỏa mãn điều kiện chọn hình minh họa.")
+
+    # Làm tròn đến 12 chữ số thập phân để tránh nhiễu 1-ULP phá hòa sai khi khoảng cách tới trung vị bằng nhau.
+    candidates.sort(key=lambda c: (round(c["abs_diff_to_median"], 12), _instance_sort_key(c)))
+    stats = {
+        "median_rel_diff_w4_vs_port10": median_ratio,
+        "num_w4_gt_port10": len(ratios_w4_gt_port10),
+        "num_eligible": len(candidates),
+    }
+    return candidates[0], candidates[:5], stats
+
+
+def _load_test_port10_winner_is_w0(portfolio_locked, matrix_npz):
+    """Xác định cho từng instance test xem cấu hình thắng của portfolio k = 10 có phải W0 = (1, 0, 0) hay không."""
+    portfolio_configs, _ = abp.load_locked_portfolio_exact(portfolio_locked, matrix_npz)
+    cols = [int(cfg["col_idx"]) for cfg in portfolio_configs]
+    with np.load(matrix_npz, allow_pickle=False) as data:
+        splits = np.asarray(data["splits"], dtype=str)
+        test_mask = splits == "test"
+        if not np.any(test_mask):
+            raise ValueError(f"Không có hàng split='test' trong {matrix_npz}")
+        test_instances = [str(x) for x in data["instances"][test_mask]]
+        cost_10 = np.asarray(data["cost"], dtype=np.int64)[test_mask][:, cols]
+        routes_10 = np.asarray(data["routes"], dtype=np.int16)[test_mask][:, cols]
+
+    _, winners = abp.count_portfolio_composition(
+        cost_10, portfolio_configs, routes_matrix=routes_10, tie_break_routes=True
+    )
+    # load_locked_portfolio_exact đã xác minh rank 1 (chỉ số 0) là W0 = (1, 0, 0).
+    return {
+        inst: {
+            "port10_is_w0": (int(win_idx) == 0),
+            "port10_rank": int(portfolio_configs[win_idx]["rank"]),
+        }
+        for inst, win_idx in zip(test_instances, winners)
+    }
+
+
+def pick_illustration_instance(
+    final_test_csv,
+    manifest_csv,
+    portfolio_locked=DEFAULT_PORTFOLIO_LOCKED,
+    matrix_npz=DEFAULT_MATRIX_NPZ,
+    max_customers=60,
+):
+    """Đọc dữ liệu test và chọn instance minh họa theo quy tắc trung vị (D_W4 - D_port10) / D_W0."""
     if not os.path.isfile(final_test_csv):
         raise FileNotFoundError(f"Không tìm thấy pa1-final-test.csv: {final_test_csv}")
     if not os.path.isfile(manifest_csv):
@@ -303,37 +415,82 @@ def pick_illustration_instance(final_test_csv, manifest_csv, max_customers=60):
                 "num_routes": int(row["num_routes"]),
             }
 
-    candidates = []
-    for inst, meta in manifest.items():
-        if meta["customers"] > max_customers:
-            continue
-        if meta["depot_mode"] != "E" and meta["customer_mode"] != "C":
-            continue
+    winner_info = None
+    if portfolio_locked is not None and matrix_npz is not None:
+        winner_info = _load_test_port10_winner_is_w0(portfolio_locked, matrix_npz)
+
+    records = []
+    for inst in sorted(manifest):
+        meta = manifest[inst]
         m_map = scores.get(inst, {})
-        if "W4" not in m_map or "portfolio_k10" not in m_map:
+        if any(m not in m_map for m in ("W0", "W2", "W4", "portfolio_k10")):
             continue
-        diff = m_map["W4"]["total_distance"] - m_map["portfolio_k10"]["total_distance"]
-        candidates.append(
+        d_w0 = m_map["W0"]["total_distance"]
+        d_w2 = m_map["W2"]["total_distance"]
+        d_w4 = m_map["W4"]["total_distance"]
+        d_port10 = m_map["portfolio_k10"]["total_distance"]
+        if winner_info is not None:
+            if inst not in winner_info:
+                raise KeyError(f"Thiếu instance {inst} trong matrix.npz.")
+            port10_is_w0 = winner_info[inst]["port10_is_w0"]
+        else:
+            port10_is_w0 = not (d_port10 < d_w0)
+
+        records.append(
             {
                 "instance": inst,
-                "delta_w4_minus_port10": float(diff),
                 "customers": meta["customers"],
                 "capacity": meta["capacity"],
                 "depot_mode": meta["depot_mode"],
                 "customer_mode": meta["customer_mode"],
                 "demand_mode": meta["demand_mode"],
-                "expected": {
-                    m: m_map[m] for m in ("W0", "W2", "W4", "portfolio_k10") if m in m_map
-                },
+                "d_w0": d_w0,
+                "d_w2": d_w2,
+                "d_w4": d_w4,
+                "d_port10": d_port10,
+                "port10_is_w0": port10_is_w0,
+                "expected": {m: m_map[m] for m in ("W0", "W2", "W4", "portfolio_k10")},
             }
         )
 
-    if not candidates:
-        raise ValueError("Không tìm thấy instance test nào thỏa mãn điều kiện chọn hình minh họa.")
+    return select_illustration_instance(records, max_customers=max_customers)
 
-    # Chọn hiệu D_W4 - D_port10 lớn nhất; phá hòa theo tên instance nhỏ hơn.
-    candidates.sort(key=lambda c: (-c["delta_w4_minus_port10"], c["instance"]))
-    return candidates[0], candidates[:5]
+
+def find_w4_false_positive_edges(pairs, p_scores, best_routes):
+    """Tìm các cạnh khách-khách trong top-(n - m) theo xác suất p của W4 nhưng không thuộc nghiệm PyVRP tốt nhất."""
+    best_edges_list = dw4.extract_route_customer_edges(best_routes)
+    best_edges_set = set(best_edges_list)
+    if len(best_edges_set) != len(best_edges_list):
+        raise ValueError("Trùng cạnh khách-khách trong best_routes của nhãn PyVRP.")
+    k = len(best_edges_set)
+    pairs_arr = np.asarray(pairs, dtype=np.int64)
+    if k == 0 or pairs_arr.shape[0] == 0:
+        return [], k
+    order = dw4.sort_candidate_indices(pairs_arr, p_scores)
+    top_idx = order[: min(k, len(order))]
+    fp_edges = []
+    for idx in top_idx:
+        a, b = int(pairs_arr[idx, 0]), int(pairs_arr[idx, 1])
+        edge = (a, b) if a < b else (b, a)
+        if edge not in best_edges_set:
+            fp_edges.append(edge)
+    return fp_edges, k
+
+
+def compute_w4_false_positive_edges(vrp_instance, label_path, w4_dir):
+    """Dự đoán xác suất p từ mô hình W4 (dùng diagnose_w4 và train_w4) và trích cạnh dương tính giả top-(n - m)."""
+    if not os.path.isfile(label_path):
+        raise FileNotFoundError(f"Không tìm thấy tệp nhãn PyVRP: {label_path}")
+    with open(label_path, "r", encoding="utf-8") as f:
+        label_data = json.load(f)
+    if "best_routes" not in label_data:
+        raise ValueError(f"Tệp nhãn thiếu trường best_routes: {label_path}")
+
+    model, model_type = dw4.load_w4_model_and_type(w4_dir)
+    inst_feat = feat.extract_instance_features(vrp_instance)
+    raw_p = tw4.predict_raw_score(model, model_type, inst_feat["X"])
+    p_clipped = tw4.clip_edge_probability(raw_p)
+    return find_w4_false_positive_edges(inst_feat["pairs"], p_clipped, label_data["best_routes"])
 
 
 def run_solver_full_json(exe, vrp_path, method_args, expected_mask=DEFAULT_AFFINITY, timeout=60.0):
@@ -449,7 +606,8 @@ def plot_instance_routes_figure(
     solutions,
     out_png,
     out_svg,
-    dpi=DEFAULT_DPI,
+    dpi=DEFAULT_INSTANCE_DPI,
+    w4_fp_edges=None,
 ):
     """Vẽ hình 2x2 tuyến đường (W0, W2, W4, portfolio k=10) trên cùng hệ tọa độ."""
     configure_matplotlib_style()
@@ -491,7 +649,7 @@ def plot_instance_routes_figure(
         ),
     ]
 
-    fig, axes = plt.subplots(2, 2, figsize=(8.4, 9.2), dpi=dpi, sharex=True, sharey=True)
+    fig, axes = plt.subplots(2, 2, figsize=(8.4, 9.5), dpi=dpi, sharex=True, sharey=True)
     axes_flat = axes.ravel()
 
     w0_dist = float(solutions["W0"]["total_distance"])
@@ -527,6 +685,19 @@ def plot_instance_routes_figure(
                     zorder=4,
                 )
 
+        # Ở panel W4, đánh dấu các cạnh dương tính giả trong top-(n - m) theo p bằng nét đứt xám.
+        if m_key == "W4" and w4_fp_edges:
+            for a, b in w4_fp_edges:
+                ax.plot(
+                    [coords[a, 0], coords[b, 0]],
+                    [coords[a, 1], coords[b, 1]],
+                    color="#4b5563",
+                    linestyle=(0, (4, 2.5)),
+                    linewidth=1.8,
+                    alpha=0.95,
+                    zorder=3.5,
+                )
+
         # Vẽ kho (depot) nổi bật ở lớp trên cùng.
         ax.scatter(
             [depot[0]],
@@ -546,7 +717,7 @@ def plot_instance_routes_figure(
         ax.grid(True, linestyle=":", linewidth=0.6, color="#d1d5db", alpha=0.8)
         ax.set_title(
             f"{m_label}\nQuãng đường D = {dist:.0f} ({delta_w0:+.2f}% vs W0) | {n_routes} tuyến",
-            fontsize=9.8,
+            fontsize=9.4,
             pad=6,
         )
 
@@ -555,7 +726,7 @@ def plot_instance_routes_figure(
     for ax in axes[:, 0]:
         ax.set_ylabel("Tọa độ Y")
 
-    # Chú giải kho và khách hàng đặt ở góc dưới bên phải của hình đầu.
+    # Chú giải chung đặt phía dưới bố cục 2x2.
     handles = [
         plt.Line2D(
             [0],
@@ -578,6 +749,17 @@ def plot_instance_routes_figure(
             label=f"Khách hàng (n = {len(customers)}, màu theo tuyến)",
         ),
     ]
+    if w4_fp_edges is not None:
+        handles.append(
+            plt.Line2D(
+                [0],
+                [0],
+                color="#4b5563",
+                linestyle=(0, (4, 2.5)),
+                linewidth=1.8,
+                label=f"Dương tính giả top-(n − m) theo p của W4 ({len(w4_fp_edges)} cạnh, panel W4)",
+            )
+        )
     fig.legend(
         handles=handles,
         loc="lower center",
@@ -585,7 +767,7 @@ def plot_instance_routes_figure(
         frameon=True,
         framealpha=0.95,
         edgecolor="#e5e7eb",
-        bbox_to_anchor=(0.5, 0.01),
+        bbox_to_anchor=(0.5, 0.008),
     )
 
     depot_desc = {"C": "tâm (C)", "E": "lệch góc (E)", "R": "ngẫu nhiên (R)"}.get(
@@ -598,14 +780,22 @@ def plot_instance_routes_figure(
         f"Minh họa tuyến trên {instance_meta['instance']} "
         f"(n = {instance_meta['customers']}, Q = {vrp_instance.capacity}, "
         f"kho: {depot_desc}, khách: {cust_desc})",
-        fontsize=11.5,
+        fontsize=11.0,
         y=0.985,
     )
-    fig.tight_layout(rect=[0.0, 0.05, 1.0, 0.955])
+    bottom_margin = 0.105 if w4_fp_edges is not None else 0.075
+    fig.subplots_adjust(
+        left=0.09,
+        right=0.98,
+        top=0.91,
+        bottom=bottom_margin,
+        hspace=0.22,
+        wspace=0.14,
+    )
 
     for path in (out_png, out_svg):
         os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
-    fig.savefig(out_png, dpi=dpi)
+    fig.savefig(out_png, dpi=dpi, pil_kwargs={"optimize": True, "compress_level": 9})
     _save_svg_lf(fig, out_svg)
     plt.close(fig)
 
@@ -627,6 +817,8 @@ def main(argv=None):
     ap.add_argument("--final-test-csv", default=DEFAULT_FINAL_TEST_CSV)
     ap.add_argument("--manifest-csv", default=DEFAULT_MANIFEST_CSV)
     ap.add_argument("--instances-dir", default=DEFAULT_INSTANCES_DIR)
+    ap.add_argument("--labels-dir", default=DEFAULT_LABELS_DIR)
+    ap.add_argument("--w4-dir", default=DEFAULT_W4_DIR)
     ap.add_argument("--w4-scores-dir", default=DEFAULT_W4_SCORES_DIR)
     ap.add_argument("--portfolio-locked", default=DEFAULT_PORTFOLIO_LOCKED)
     ap.add_argument("--matrix", default=DEFAULT_MATRIX_NPZ)
@@ -636,6 +828,7 @@ def main(argv=None):
     ap.add_argument("--meta-out", default=DEFAULT_META_OUT)
     ap.add_argument("--affinity", default=hex(DEFAULT_AFFINITY))
     ap.add_argument("--dpi", type=int, default=DEFAULT_DPI)
+    ap.add_argument("--instance-dpi", type=int, default=DEFAULT_INSTANCE_DPI)
     args = ap.parse_args(argv)
 
     for s in (sys.stdout, sys.stderr):
@@ -661,9 +854,16 @@ def main(argv=None):
     )
 
     # Hình 2: 2x2 tuyến đường trên một instance test tiêu biểu.
-    chosen, top5 = pick_illustration_instance(args.final_test_csv, args.manifest_csv, max_customers=60)
+    chosen, top5, selection_stats = pick_illustration_instance(
+        args.final_test_csv,
+        args.manifest_csv,
+        portfolio_locked=args.portfolio_locked,
+        matrix_npz=args.matrix,
+        max_customers=60,
+    )
     inst_name = chosen["instance"]
     vrp_path = os.path.join(args.instances_dir, "test", f"{inst_name}.vrp")
+    label_path = os.path.join(args.labels_dir, "test", f"{inst_name}.json")
     w4_score_path = os.path.join(args.w4_scores_dir, f"{inst_name}.csv")
     portfolio_configs, _ = abp.load_locked_portfolio_exact(args.portfolio_locked, args.matrix)
     w2_params, _ = abp.load_w2_params(args.w2_locked)
@@ -690,6 +890,11 @@ def main(argv=None):
                 )
 
     vrp_instance = feat.parse_vrp_file(vrp_path)
+    w4_fp_edges, num_best_edges = compute_w4_false_positive_edges(
+        vrp_instance=vrp_instance,
+        label_path=label_path,
+        w4_dir=args.w4_dir,
+    )
     inst_png = os.path.join(args.out_dir, "pa1-instance.png")
     inst_svg = os.path.join(args.out_dir, "pa1-instance.svg")
     inst_info = plot_instance_routes_figure(
@@ -698,12 +903,15 @@ def main(argv=None):
         solutions=solutions,
         out_png=inst_png,
         out_svg=inst_svg,
-        dpi=args.dpi,
+        dpi=args.instance_dpi,
+        w4_fp_edges=w4_fp_edges,
     )
     print(
         f"Đã vẽ {inst_png} ({inst_info['png_bytes'] / 1024:.1f} KB) và {inst_svg} "
         f"[instance={inst_name}, n={chosen['customers']}, depot={chosen['depot_mode']}, "
-        f"cust={chosen['customer_mode']}, D_W4 - D_port10={chosen['delta_w4_minus_port10']:.0f}]",
+        f"cust={chosen['customer_mode']}, (D_W4 - D_port10)/D_W0={chosen['rel_diff_w4_vs_port10']:.6f}, "
+        f"median={selection_stats['median_rel_diff_w4_vs_port10']:.6f}, "
+        f"w4_fp={len(w4_fp_edges)}/{num_best_edges}]",
         flush=True,
     )
 
@@ -718,6 +926,12 @@ def main(argv=None):
             "customer_mode": chosen["customer_mode"],
             "demand_mode": chosen["demand_mode"],
             "delta_w4_minus_port10": chosen["delta_w4_minus_port10"],
+            "rel_diff_w4_vs_port10": chosen["rel_diff_w4_vs_port10"],
+            "abs_diff_to_median": chosen["abs_diff_to_median"],
+            "selection_stats": selection_stats,
+            "w4_fp_edge_count": len(w4_fp_edges),
+            "pyvrp_best_edge_count": num_best_edges,
+            "w4_fp_edges": [list(e) for e in w4_fp_edges],
             "top5_candidates": [
                 {
                     "instance": c["instance"],
@@ -725,6 +939,8 @@ def main(argv=None):
                     "depot_mode": c["depot_mode"],
                     "customer_mode": c["customer_mode"],
                     "delta_w4_minus_port10": c["delta_w4_minus_port10"],
+                    "rel_diff_w4_vs_port10": c["rel_diff_w4_vs_port10"],
+                    "abs_diff_to_median": c["abs_diff_to_median"],
                 }
                 for c in top5
             ],
