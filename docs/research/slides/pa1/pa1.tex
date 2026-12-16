@@ -20,7 +20,7 @@
 \def\slideContentBotMargin{3.5cm}
 
 \usepackage[blue, 169]{beamerthemeHUST}
-\graphicspath{{images/}{../../../../experiments/results/figures/}}
+\graphicspath{{images/}{figs/}{../../../../experiments/results/figures/}}
 
 \renewcommand{\titlePageTitleX}{-0.5cm}
 \renewcommand{\titlePageTitleY}{0cm}
@@ -63,7 +63,7 @@
 }
 
 \title{Học điểm ghép cho Clarke--Wright trong CVRP: kết quả âm và một baseline rẻ}
-\subtitle{Báo cáo PA1 quy mô thu nhỏ --- Điểm cạnh đạt AUC 0.977 nhưng không hơn savings đã tune; chẩn đoán định lượng và phát hiện thăm dò ``đo hơn đoán''}
+\subtitle{Báo cáo PA1 quy mô thu nhỏ}
 \author{Nguyễn Ngọc Tuấn Anh}
 \institute{Đại học Bách khoa Hà Nội \quad$\cdot$\quad 12/2026}
 \date{12/2026}
@@ -412,19 +412,19 @@
   \begin{columns}[T]
     \begin{column}{0.60\textwidth}
       \centering
-      \includegraphics[width=\textwidth]{pa1-precision.png}
+      \includegraphics[width=\textwidth]{pa1-precision-slide.png}
     \end{column}
     \begin{column}{0.38\textwidth}
       \scriptsize
       \hl{Vì sao \texttt{p\_only} kém W0 +15.8\%?}\\
       CW tham lam một lượt không sửa được vài phép ghép sai đầu danh sách (\textbf{M4}):
-      \begin{itemize}\setlength{\itemsep}{1.5pt}
+      \begin{itemize}\setlength{\itemsep}{1pt}
         \item \texttt{freq} ($\sigma = 0$): prec \textbf{0.946}, $D/D_{W0} = \mathbf{0.960}$.
         \item Nhiễu $\sigma = 0.2$: prec vẫn \textbf{0.900} (AUC \textbf{0.990}), nhưng $D/D_{W0}$ đã vọt lên \textbf{1.027} (tệ hơn W0!).
         \item Nhiễu $\sigma = 0.3$: prec 0.737 $\Rightarrow$ $D/D_{W0} = 1.410$.
         \item \texttt{p\_only}: prec chỉ \textbf{0.581} (dù gấp $2.1\times$ W0 là 0.274) $\Rightarrow$ $D/D_{W0} = \mathbf{1.158}$ (+1.11 tuyến).
       \end{itemize}
-      \vspace{1mm}
+      \vspace{0.5mm}
       \begin{block}{Bài học (M3 \& M4)}
         \scriptsize
         Thay đuôi $p < 0.8$ bằng $s_0$ (\texttt{two\_phase\_0.8}) cắt \textbf{88\%} thiệt hại ($1.158 \to 1.019$). \texttt{w4\_best} buộc co trọng số $p$ về nhiễu nhẹ quanh $s_0$. \textit{(Ngưỡng $\approx 0.9$ là chỉ dấu: nhiễu Gaussian khác lỗi có cấu trúc.)}
@@ -437,30 +437,30 @@
 % SLIDE 9: Chẩn đoán — AUC 0.977 vs 0.89 trên 10-NN; dương giả gần depot
 % =====================================================================
 \begin{frame}{Chẩn đoán (3/3): AUC gộp 0.977 vs 0.89 trên 10-NN; dương giả gần kho}
-  \vspace{-3mm}
+  \vspace{-3.5mm}
   \begin{columns}[T]
-    \begin{column}{0.53\textwidth}
+    \begin{column}{0.48\textwidth}
       \scriptsize
       \hl{1. M1 --- AUC gộp bị thổi phồng bởi cặp xa dễ loại:}
-      \begin{itemize}\setlength{\itemsep}{1pt}
+      \begin{itemize}\setlength{\itemsep}{0.5pt}
         \item Trên toàn bộ 211,510 cặp ứng viên (\texttt{val}): AUC gộp của $p$ = \textbf{0.977} (0.9768) vs $s_0$ = 0.790.
         \item Trên tập \textbf{10-NN} (37,210 cặp = 17.6\%, nơi các phép ghép thật sự cạnh tranh): AUC của $p$ tụt còn \textbf{0.891} (0.8905).
       \end{itemize}
-      \vspace{1mm}
+      \vspace{0.5mm}
       \hl{2. M2 --- $p$ hành xử gần $-d_{ij}$, dương giả nằm gần kho:}
-      \begin{itemize}\setlength{\itemsep}{1pt}
+      \begin{itemize}\setlength{\itemsep}{0.5pt}
         \item Xếp theo $-d_{ij}$ (\texttt{neg\_dist}): $D/D_{W0} = \mathbf{1.122}$ ($m=9.86$), cùng kiểu suy giảm với \texttt{p\_only} (\textbf{1.158}, $m=10.15$).
         \item Trong top $(n-m)$ của \texttt{p\_only} (2,201/5,275 dương giả), $\min(d_{0i}, d_{0j})/\bar{d}$ thấp hơn cạnh đúng (\textbf{0.921} vs \textbf{0.964} TB theo instance): ghép sớm các cặp gần kho có savings nhỏ.
       \end{itemize}
-      \vspace{1mm}
+      \vspace{0.5mm}
       \hl{3. Đối chứng nhiễu đều (\texttt{s0\_unif}, 10 seed):}
-      \begin{itemize}\setlength{\itemsep}{1pt}
+      \begin{itemize}\setlength{\itemsep}{0.5pt}
         \item $s_0/\bar{d} + 0.1 u$ cho $D/D_{W0} = \mathbf{1.0077}$ vs \texttt{w4\_best} \textbf{0.9971}: $p$ \textbf{có tín hiệu thật}, nhưng không hơn những gì W2 (0.9973) đã có.
       \end{itemize}
     \end{column}
-    \begin{column}{0.45\textwidth}
+    \begin{column}{0.50\textwidth}
       \centering
-      \includegraphics[height=5.65cm]{pa1-instance.png}
+      \includegraphics[width=\textwidth]{pa1-instance-slide.png}
       \par\vspace{0.5mm}
       {\scriptsize \texttt{G-test-0094-n49-k13} (R/RC, chọn tất định gần TV cải thiện): W4 có 16 cạnh dương giả (nét đứt xám) trong top-36 theo $p$.\par}
     \end{column}
@@ -739,14 +739,15 @@
 % BACKUP 4: Bảng CVRPLIB A, B, P (ngoài miền, chỉ mô tả)
 % ---------------------------------------------------------------------
 \begin{frame}{Backup: Danh mục đã khóa trên CVRPLIB A, B, P (ngoài miền, chỉ mô tả)}
-  \vspace{-3mm}
-  \scriptsize
+  \vspace{-3.5mm}
+  {\setbeamerfont{block title}{size=\footnotesize}%
+  \footnotesize
   Danh mục chọn trên \texttt{train} sinh, \textbf{không chỉnh trên A/B/P}; không phải tiêu chí chính của giao thức. Đủ 73/73 hợp lệ, khớp W0 với \texttt{baseline-nn-cw.csv} 73/73.
 
   \vspace{1.2mm}
   \begin{columns}[T]
     \begin{column}{0.61\textwidth}
-      \renewcommand{\arraystretch}{1.05}
+      \renewcommand{\arraystretch}{1.15}
       \setlength{\tabcolsep}{2.5pt}
       \scriptsize
       \begin{tabular}{@{}l l r r r r@{}}
@@ -771,11 +772,12 @@
       \end{tabular}
     \end{column}
     \begin{column}{0.37\textwidth}
-      \hl{So sánh cặp (73 bài):}
-      \vspace{0.8mm}
+      \footnotesize\hl{So sánh cặp (73 bài):}
+      \vspace{0.5mm}
 
-      \renewcommand{\arraystretch}{1.12}
-      \setlength{\tabcolsep}{2.5pt}
+      \renewcommand{\arraystretch}{1.14}
+      \setlength{\tabcolsep}{2.2pt}
+      \scriptsize
       \begin{tabular}{@{}l c r r@{}}
         \toprule
         \textbf{Cặp} & \textbf{W/T/L} & \textbf{TV $\Delta$} & \textbf{TB $\Delta$} \\
@@ -787,28 +789,31 @@
         \bottomrule
       \end{tabular}
 
-      \vspace{2mm}
-      \begin{block}{Lưu ý về BKS trên A/B/P}
+      \vspace{1.2mm}
+      \begin{block}{Tóm tắt \& lưu ý về BKS}
         \scriptsize
-        BKS của A, B, P là tối ưu khi cố định \textbf{đúng $k$ xe}. Đề tài không giới hạn xe nên $m < k$ có thể cho $D < \text{BKS}$ (gap âm) mà vẫn hợp lệ. Tham số đọc đúng tọa độ \texttt{float64} từ \texttt{matrix.npz}.
+        \textbf{Kết quả:} \texttt{k=10} không thua W0 bài nào (65/8/0 vì W0 đứng đầu danh mục) và chỉ thua 2/73 bài so với W2 (đều ở tập A; B: 19/4/0, P: 20/3/0).\par
+        \vspace{0.6mm}
+        \textbf{BKS:} tối ưu khi cố định \textbf{đúng $k$ xe}; đề tài không giới hạn xe nên $m < k$ có thể cho $D < \text{BKS}$ (gap âm) mà vẫn hợp lệ. Tham số đọc đúng tọa độ \texttt{float64} từ \texttt{matrix.npz}.
       \end{block}
     \end{column}
-  \end{columns}
+  \end{columns}}
 \end{frame}
 
 % ---------------------------------------------------------------------
 % BACKUP 5: Thành phần danh mục k=10 và phân tách nhóm trên test
 % ---------------------------------------------------------------------
 \begin{frame}{Backup: Thành phần danh mục $k = 10$ và phân tách nhóm trên \texttt{test}}
-  \vspace{-3mm}
+  \vspace{-3.5mm}
+  {\setbeamerfont{block title}{size=\footnotesize}%
   \begin{columns}[T]
-    \begin{column}{0.44\textwidth}
-      \scriptsize\hl{10 cấu hình đã khóa (đóng góp trên \texttt{test}, $n = 200$):}
-      \vspace{0.8mm}
+    \begin{column}{0.43\textwidth}
+      \footnotesize\hl{10 cấu hình đã khóa (trên \texttt{test}, $n = 200$):}
+      \vspace{0.4mm}
 
-      \renewcommand{\arraystretch}{1.08}
-      \setlength{\tabcolsep}{3.5pt}
-      \scriptsize
+      \renewcommand{\arraystretch}{0.96}
+      \setlength{\tabcolsep}{3pt}
+      \footnotesize
       \begin{tabular}{@{}r r r r r r@{}}
         \toprule
         \textbf{Hạng} & \textbf{$\lambda$} & \textbf{$\mu$} & \textbf{$\nu$} & \textbf{Số bài} & \textbf{Tỉ lệ} \\
@@ -825,16 +830,14 @@
         10 & 1.2 & 0.7 & 0.6 & 15 & 7.5\% \\
         \bottomrule
       \end{tabular}
-      \par\vspace{1mm}
-      {\scriptsize Phá hòa theo thứ tự danh mục (trùng 200/200 với phá hòa theo số tuyến). Ba cấu hình đầu là danh mục $k = 3$.}
     \end{column}
-    \begin{column}{0.54\textwidth}
-      \scriptsize\hl{Phân tách $D/D_{W0}$ TB theo nhóm (\texttt{test}, mô tả):}
-      \vspace{0.8mm}
+    \begin{column}{0.55\textwidth}
+      \footnotesize\hl{Phân tách $D/D_{W0}$ TB theo nhóm (\texttt{test}, mô tả):}
+      \vspace{0.4mm}
 
-      \renewcommand{\arraystretch}{1.08}
-      \setlength{\tabcolsep}{3pt}
-      \scriptsize
+      \renewcommand{\arraystretch}{0.96}
+      \setlength{\tabcolsep}{2.4pt}
+      \footnotesize
       \begin{tabular}{@{}l r r r r r r@{}}
         \toprule
         \textbf{Nhóm} & \textbf{$n$} & \textbf{W2} & \textbf{W4} & \textbf{\texttt{k=3}} & \textbf{\texttt{k=10}} & \textbf{Oracle} \\
@@ -852,10 +855,13 @@
         Khách RC (hỗn hợp) & 62 & 1.0003 & 0.9980 & 0.9878 & \textbf{0.9837} & 0.9783 \\
         \bottomrule
       \end{tabular}
-      \par\vspace{1mm}
-      {\scriptsize W2 kém W0 ở kho lệch góc (E: 1.0060) và khách gom cụm (C: 1.0030), trong khi \texttt{portfolio k=10} dẫn đầu ở \textbf{9/9 nhóm}.}
     \end{column}
   \end{columns}
+  \vspace{0.8mm}
+  \begin{block}{Nhận xét chính}
+    \scriptsize
+    Cả 10 cấu hình khóa từ \texttt{train} đều đóng góp trên \texttt{test} (W0: 34/200 = 17.0\%, hạng 2: 32 = 16.0\%, hạng 5: 27 = 13.5\%); top-3 là \texttt{k=3} (phá hòa trùng 200/200 theo số tuyến). W2 kém W0 ở kho E (1.0060) và khách C (1.0030); \texttt{k=10} dẫn đầu \textbf{9/9 nhóm}.
+  \end{block}}
 \end{frame}
 
 \end{document}
