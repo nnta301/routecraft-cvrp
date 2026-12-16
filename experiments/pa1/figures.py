@@ -56,17 +56,20 @@ FREQ_CHAIN = (
 )
 
 
-def configure_matplotlib_style():
+def configure_matplotlib_style(font_scale=1.0):
     """Cấu hình kiểu chữ và giao diện matplotlib sạch, hỗ trợ đầy đủ tiếng Việt."""
+    scale = float(font_scale)
+    if scale <= 0.0:
+        raise ValueError(f"font_scale phải dương, nhận: {font_scale}")
     plt.rcParams.update(
         {
             "font.family": "DejaVu Sans",
-            "font.size": 10,
-            "axes.titlesize": 11,
-            "axes.labelsize": 10.5,
-            "xtick.labelsize": 9.5,
-            "ytick.labelsize": 9.5,
-            "legend.fontsize": 9,
+            "font.size": 10 if scale == 1.0 else 10.0 * scale,
+            "axes.titlesize": 11 if scale == 1.0 else 11.0 * scale,
+            "axes.labelsize": 10.5 if scale == 1.0 else 10.5 * scale,
+            "xtick.labelsize": 9.5 if scale == 1.0 else 9.5 * scale,
+            "ytick.labelsize": 9.5 if scale == 1.0 else 9.5 * scale,
+            "legend.fontsize": 9 if scale == 1.0 else 9.0 * scale,
             "axes.spines.top": False,
             "axes.spines.right": False,
             "svg.fonttype": "none",
@@ -122,9 +125,18 @@ def _save_svg_lf(fig, out_svg):
             f.write(lf_bytes)
 
 
-def plot_precision_figure(fig1_csv, out_png, out_svg, dpi=DEFAULT_DPI):
+def plot_precision_figure(
+    fig1_csv,
+    out_png,
+    out_svg,
+    dpi=DEFAULT_DPI,
+    font_scale=1.0,
+    figsize=None,
+    write_svg=True,
+):
     """Vẽ biểu đồ D/D_W0 theo precision@(n - m) từ dữ liệu chẩn đoán tập val."""
-    configure_matplotlib_style()
+    scale = float(font_scale)
+    configure_matplotlib_style(font_scale=scale)
     grouped = load_fig1_points(fig1_csv)
     agg = aggregate_variant_points(grouped)
 
@@ -140,7 +152,9 @@ def plot_precision_figure(fig1_csv, out_png, out_svg, dpi=DEFAULT_DPI):
     if missing:
         raise ValueError(f"Thiếu biến thể bắt buộc trong {fig1_csv}: {missing}")
 
-    fig, ax = plt.subplots(figsize=(8.4, 5.4), dpi=dpi)
+    fig_size = (8.4, 5.4) if figsize is None else (float(figsize[0]), float(figsize[1]))
+    compact_slide = scale != 1.0 or fig_size != (8.4, 5.4)
+    fig, ax = plt.subplots(figsize=fig_size, dpi=dpi)
 
     # Đường tham chiếu ngang D/D_W0 = 1.0.
     ax.axhline(
@@ -149,7 +163,7 @@ def plot_precision_figure(fig1_csv, out_png, out_svg, dpi=DEFAULT_DPI):
         linestyle="--",
         linewidth=1.2,
         zorder=1,
-        label="Mốc tham chiếu W0 (D / D_W0 = 1,0)",
+        label="Mốc W0 (D/D_W0 = 1,0)" if compact_slide else "Mốc tham chiếu W0 (D / D_W0 = 1,0)",
     )
 
     # Đường nối freq + nhiễu theo sigma tăng dần (kèm các điểm seed riêng mờ phía sau).
@@ -176,7 +190,7 @@ def plot_precision_figure(fig1_csv, out_png, out_svg, dpi=DEFAULT_DPI):
         markeredgecolor="white",
         markeredgewidth=0.9,
         zorder=4,
-        label="Nhãn thật freq + nhiễu Gaussian (theo σ)",
+        label="freq + nhiễu Gaussian (σ)" if compact_slide else "Nhãn thật freq + nhiễu Gaussian (theo σ)",
     )
 
     # Gắn nhãn từng mức sigma tránh chồng chéo (đặc biệt giữa sigma=0 và sigma=0.1).
@@ -186,6 +200,13 @@ def plot_precision_figure(fig1_csv, out_png, out_svg, dpi=DEFAULT_DPI):
         "freq_sigma_0.2": (-18, 12, "right", "bottom"),
         "freq_sigma_0.3": (12, -2, "left", "center"),
     }
+    if compact_slide:
+        sigma_offsets = {
+            "freq_sigma_0": (-22, -14, "right", "top"),
+            "freq_sigma_0.1": (-24, 1, "right", "center"),
+            "freq_sigma_0.2": (-18, 10, "right", "bottom"),
+            "freq_sigma_0.3": (10, -2, "left", "center"),
+        }
     for v, label_txt in FREQ_CHAIN:
         dx, dy, ha, va = sigma_offsets[v]
         ax.annotate(
@@ -193,7 +214,7 @@ def plot_precision_figure(fig1_csv, out_png, out_svg, dpi=DEFAULT_DPI):
             xy=(agg[v]["x_mean"], agg[v]["y_mean"]),
             xytext=(dx, dy),
             textcoords="offset points",
-            fontsize=8.8,
+            fontsize=8.8 if scale == 1.0 else 8.6 * scale,
             color="#005587",
             ha=ha,
             va=va,
@@ -221,6 +242,15 @@ def plot_precision_figure(fig1_csv, out_png, out_svg, dpi=DEFAULT_DPI):
         ("neg_dist", "neg_dist", "neg_dist (−d_ij)", "#CC79A7", "v", 70, (-12, 14), "right", "bottom", 5),
         ("p_only", "p_only", "p_only (chỉ dùng xác suất p)", "#D55E00", "P", 84, (12, 10), "left", "bottom", 5),
     ]
+    if compact_slide:
+        marker_specs = [
+            ("best_edges", "best_edges", "best_edges (PyVRP tốt nhất)", "#009E73", "*", 175, (14, 52), "right", "bottom", 6),
+            ("w0", "W0", "W0 (s0 cổ điển)", "#111827", "s", 60, (-2, -18), "center", "top", 5),
+            ("w4_best", "w4_best", "w4_best (s0/dbar + 0,1·p)", "#E69F00", "D", 70, (28, -18), "left", "top", 6),
+            ("s0_unif", "s0_unif", "s0_unif (nhiễu đều, 10 seed)", "#9467bd", "^", 66, (6, 20), "left", "bottom", 7),
+            ("neg_dist", "neg_dist", "neg_dist (−d_ij)", "#CC79A7", "v", 74, (6, -16), "center", "top", 5),
+            ("p_only", "p_only", "p_only (chỉ xác suất p)", "#D55E00", "P", 88, (10, -2), "left", "center", 5),
+        ]
     for key, short_name, label_txt, color, marker, size, offset, ha, va, zord in marker_specs:
         x = agg[key]["x_mean"]
         y = agg[key]["y_mean"]
@@ -240,29 +270,44 @@ def plot_precision_figure(fig1_csv, out_png, out_svg, dpi=DEFAULT_DPI):
             xy=(x, y),
             xytext=offset,
             textcoords="offset points",
-            fontsize=8.3,
+            fontsize=8.3 if scale == 1.0 else 8.1 * scale,
             color=color if color != "#E69F00" else "#9a6700",
             ha=ha,
             va=va,
             arrowprops={"arrowstyle": "-", "color": "#9ca3af", "lw": 0.75},
         )
 
-    ax.set_xlim(0.18, 1.07)
-    ax.set_ylim(0.91, 1.46)
+    ax.set_xlim(0.18 if not compact_slide else 0.16, 1.07 if not compact_slide else 1.09)
+    ax.set_ylim(0.91 if not compact_slide else 0.87, 1.46 if not compact_slide else 1.56)
     ax.set_xlabel("Độ chính xác cạnh trung bình precision@(n − m)")
-    ax.set_ylabel("Tỷ số quãng đường trung bình D / D_W0 (nhỏ hơn là tốt hơn)")
-    ax.set_title(
-        "Chẩn đoán thứ tự ghép trên tập kiểm định (n = 100): D / D_W0 theo precision@(n − m)",
-        pad=10,
-    )
+    if compact_slide:
+        ax.set_ylabel("Tỷ số quãng đường TB D / D_W0\n(nhỏ hơn là tốt hơn)")
+        ax.set_title(
+            "Chẩn đoán thứ tự ghép trên tập kiểm định (n = 100):\nD / D_W0 theo precision@(n − m)",
+            pad=8,
+        )
+    else:
+        ax.set_ylabel("Tỷ số quãng đường trung bình D / D_W0 (nhỏ hơn là tốt hơn)")
+        ax.set_title(
+            "Chẩn đoán thứ tự ghép trên tập kiểm định (n = 100): D / D_W0 theo precision@(n − m)",
+            pad=10,
+        )
     ax.grid(True, linestyle=":", linewidth=0.7, color="#d1d5db", alpha=0.85)
-    ax.legend(loc="upper left", frameon=True, framealpha=0.92, edgecolor="#e5e7eb", ncol=1)
+    legend_kwargs = {"loc": "upper left", "frameon": True, "framealpha": 0.92, "edgecolor": "#e5e7eb", "ncol": 1}
+    if compact_slide:
+        legend_kwargs["fontsize"] = 7.6 * scale
+        legend_kwargs["labelspacing"] = 0.25
+        legend_kwargs["handletextpad"] = 0.4
+        legend_kwargs["borderpad"] = 0.3
+    ax.legend(**legend_kwargs)
 
     fig.tight_layout()
-    for path in (out_png, out_svg):
+    save_paths = [out_png] + ([out_svg] if write_svg and out_svg else [])
+    for path in save_paths:
         os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     fig.savefig(out_png, dpi=dpi)
-    _save_svg_lf(fig, out_svg)
+    if write_svg and out_svg:
+        _save_svg_lf(fig, out_svg)
     plt.close(fig)
 
     png_size = os.path.getsize(out_png)
@@ -271,9 +316,9 @@ def plot_precision_figure(fig1_csv, out_png, out_svg, dpi=DEFAULT_DPI):
 
     return {
         "png": out_png,
-        "svg": out_svg,
+        "svg": out_svg if (write_svg and out_svg) else None,
         "png_bytes": png_size,
-        "svg_bytes": os.path.getsize(out_svg),
+        "svg_bytes": os.path.getsize(out_svg) if (write_svg and out_svg) else 0,
         "points_summary": {k: {"x": agg[k]["x_mean"], "y": agg[k]["y_mean"]} for k in required},
     }
 
@@ -608,9 +653,14 @@ def plot_instance_routes_figure(
     out_svg,
     dpi=DEFAULT_INSTANCE_DPI,
     w4_fp_edges=None,
+    font_scale=1.0,
+    figsize=None,
+    panel_keys=None,
+    write_svg=True,
 ):
-    """Vẽ hình 2x2 tuyến đường (W0, W2, W4, portfolio k=10) trên cùng hệ tọa độ."""
-    configure_matplotlib_style()
+    """Vẽ hình tuyến đường (mặc định 2x2: W0, W2, W4, portfolio k=10) trên cùng hệ tọa độ."""
+    scale = float(font_scale)
+    configure_matplotlib_style(font_scale=scale)
     coords = vrp_instance.coords
     depot = coords[0]
     customers = coords[1:]
@@ -638,7 +688,7 @@ def plot_instance_routes_figure(
     ]
 
     p10_cfg = solutions["portfolio_k10_config"]
-    panels = [
+    all_panels = [
         ("W0", "W0 (Clarke–Wright gốc)"),
         ("W2", "W2 (tham số toàn cục)"),
         ("W4", "W4 (điểm cạnh học máy)"),
@@ -648,9 +698,37 @@ def plot_instance_routes_figure(
             f"λ={p10_cfg['lambda']:.1f}, μ={p10_cfg['mu']:.1f}, ν={p10_cfg['nu']:.1f})",
         ),
     ]
+    panel_map = dict(all_panels)
+    if panel_keys is None:
+        panels = all_panels
+    else:
+        panels = []
+        for k in panel_keys:
+            if k not in panel_map:
+                raise ValueError(f"Panel không hợp lệ: {k} (chỉ hỗ trợ {list(panel_map)})")
+            panels.append((k, panel_map[k]))
+        if not panels:
+            raise ValueError("Danh sách panel không được rỗng.")
 
-    fig, axes = plt.subplots(2, 2, figsize=(8.4, 9.5), dpi=dpi, sharex=True, sharey=True)
-    axes_flat = axes.ravel()
+    n_panels = len(panels)
+    is_default_layout = (panel_keys is None and scale == 1.0 and figsize is None)
+    if n_panels == 4:
+        nrows, ncols = 2, 2
+        default_size = (8.4, 9.5)
+    elif n_panels == 2:
+        nrows, ncols = 1, 2
+        default_size = (6.4, 4.3)
+    elif n_panels == 1:
+        nrows, ncols = 1, 1
+        default_size = (4.6, 4.8)
+    else:
+        nrows, ncols = 1, n_panels
+        default_size = (3.4 * n_panels, 4.3)
+
+    fig_size = default_size if figsize is None else (float(figsize[0]), float(figsize[1]))
+    fig, axes = plt.subplots(nrows, ncols, figsize=fig_size, dpi=dpi, sharex=True, sharey=True)
+    axes_arr = np.atleast_2d(axes)
+    axes_flat = axes_arr.ravel()
 
     w0_dist = float(solutions["W0"]["total_distance"])
     for ax, (m_key, m_label) in zip(axes_flat, panels):
@@ -715,18 +793,38 @@ def plot_instance_routes_figure(
         ax.set_ylim(ymin - pad_y, ymax + pad_y)
         ax.set_aspect("equal", adjustable="box")
         ax.grid(True, linestyle=":", linewidth=0.6, color="#d1d5db", alpha=0.8)
-        ax.set_title(
-            f"{m_label}\nQuãng đường D = {dist:.0f} ({delta_w0:+.2f}% vs W0) | {n_routes} tuyến",
-            fontsize=9.4,
-            pad=6,
-        )
+        if is_default_layout:
+            ax.set_title(
+                f"{m_label}\nQuãng đường D = {dist:.0f} ({delta_w0:+.2f}% vs W0) | {n_routes} tuyến",
+                fontsize=9.4,
+                pad=6,
+            )
+        else:
+            if m_key == "portfolio_k10":
+                title_txt = (
+                    f"Danh mục k = 10 (rank {p10_cfg['rank']})\n"
+                    f"D = {dist:.0f} ({delta_w0:+.2f}% vs W0)\n"
+                    f"λ={p10_cfg['lambda']:.1f}, μ={p10_cfg['mu']:.1f}, ν={p10_cfg['nu']:.1f} | {n_routes} tuyến"
+                )
+            else:
+                title_txt = (
+                    f"{m_label}\n"
+                    f"D = {dist:.0f} ({delta_w0:+.2f}% vs W0)\n"
+                    f"{n_routes} tuyến"
+                )
+            ax.set_title(
+                title_txt,
+                fontsize=8.6 * scale,
+                pad=5,
+            )
 
-    for ax in axes[1, :]:
-        ax.set_xlabel("Tọa độ X")
-    for ax in axes[:, 0]:
-        ax.set_ylabel("Tọa độ Y")
+    for ax in axes_arr[-1, :]:
+        ax.set_xlabel("Tọa độ X", labelpad=3 if not is_default_layout else 4)
+    for ax in axes_arr[:, 0]:
+        ax.set_ylabel("Tọa độ Y", labelpad=3 if not is_default_layout else 4)
 
-    # Chú giải chung đặt phía dưới bố cục 2x2.
+    # Chú giải chung đặt phía dưới bố cục panel.
+    show_w4_fp_legend = (w4_fp_edges is not None) and any(k == "W4" for k, _ in panels)
     handles = [
         plt.Line2D(
             [0],
@@ -749,7 +847,7 @@ def plot_instance_routes_figure(
             label=f"Khách hàng (n = {len(customers)}, màu theo tuyến)",
         ),
     ]
-    if w4_fp_edges is not None:
+    if show_w4_fp_legend:
         handles.append(
             plt.Line2D(
                 [0],
@@ -760,15 +858,29 @@ def plot_instance_routes_figure(
                 label=f"Dương tính giả top-(n − m) theo p của W4 ({len(w4_fp_edges)} cạnh, panel W4)",
             )
         )
-    fig.legend(
-        handles=handles,
-        loc="lower center",
-        ncol=2,
-        frameon=True,
-        framealpha=0.95,
-        edgecolor="#e5e7eb",
-        bbox_to_anchor=(0.5, 0.008),
-    )
+    if is_default_layout:
+        fig.legend(
+            handles=handles,
+            loc="lower center",
+            ncol=2,
+            frameon=True,
+            framealpha=0.95,
+            edgecolor="#e5e7eb",
+            bbox_to_anchor=(0.5, 0.008),
+        )
+    else:
+        fig.legend(
+            handles=handles,
+            loc="lower center",
+            ncol=1 if n_panels <= 2 else 2,
+            frameon=True,
+            framealpha=0.95,
+            edgecolor="#e5e7eb",
+            fontsize=8.3 * scale,
+            labelspacing=0.25,
+            borderpad=0.35,
+            bbox_to_anchor=(0.5, 0.01),
+        )
 
     depot_desc = {"C": "tâm (C)", "E": "lệch góc (E)", "R": "ngẫu nhiên (R)"}.get(
         instance_meta["depot_mode"], instance_meta["depot_mode"]
@@ -776,27 +888,56 @@ def plot_instance_routes_figure(
     cust_desc = {"C": "gom cụm (C)", "R": "ngẫu nhiên (R)", "RC": "hỗn hợp (RC)"}.get(
         instance_meta["customer_mode"], instance_meta["customer_mode"]
     )
-    fig.suptitle(
-        f"Minh họa tuyến trên {instance_meta['instance']} "
-        f"(n = {instance_meta['customers']}, Q = {vrp_instance.capacity}, "
-        f"kho: {depot_desc}, khách: {cust_desc})",
-        fontsize=11.0,
-        y=0.985,
-    )
-    bottom_margin = 0.105 if w4_fp_edges is not None else 0.075
-    fig.subplots_adjust(
-        left=0.09,
-        right=0.98,
-        top=0.91,
-        bottom=bottom_margin,
-        hspace=0.22,
-        wspace=0.14,
-    )
+    if is_default_layout:
+        fig.suptitle(
+            f"Minh họa tuyến trên {instance_meta['instance']} "
+            f"(n = {instance_meta['customers']}, Q = {vrp_instance.capacity}, "
+            f"kho: {depot_desc}, khách: {cust_desc})",
+            fontsize=11.0,
+            y=0.985,
+        )
+        bottom_margin = 0.105 if show_w4_fp_legend else 0.075
+        fig.subplots_adjust(
+            left=0.09,
+            right=0.98,
+            top=0.91,
+            bottom=bottom_margin,
+            hspace=0.22,
+            wspace=0.14,
+        )
+    else:
+        fig.suptitle(
+            f"{instance_meta['instance']} (n={instance_meta['customers']}, Q={vrp_instance.capacity}, "
+            f"kho {instance_meta['depot_mode']}, khách {instance_meta['customer_mode']})",
+            fontsize=9.6 * scale,
+            y=0.975,
+        )
+        if nrows == 1:
+            bottom_margin = 0.30 if show_w4_fp_legend else 0.22
+            fig.subplots_adjust(
+                left=0.14,
+                right=0.97,
+                top=0.75,
+                bottom=bottom_margin,
+                wspace=0.18,
+            )
+        else:
+            bottom_margin = 0.12 if show_w4_fp_legend else 0.08
+            fig.subplots_adjust(
+                left=0.10,
+                right=0.98,
+                top=0.88,
+                bottom=bottom_margin,
+                hspace=0.28,
+                wspace=0.14,
+            )
 
-    for path in (out_png, out_svg):
+    save_paths = [out_png] + ([out_svg] if write_svg and out_svg else [])
+    for path in save_paths:
         os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     fig.savefig(out_png, dpi=dpi, pil_kwargs={"optimize": True, "compress_level": 9})
-    _save_svg_lf(fig, out_svg)
+    if write_svg and out_svg:
+        _save_svg_lf(fig, out_svg)
     plt.close(fig)
 
     png_size = os.path.getsize(out_png)
@@ -805,9 +946,9 @@ def plot_instance_routes_figure(
 
     return {
         "png": out_png,
-        "svg": out_svg,
+        "svg": out_svg if (write_svg and out_svg) else None,
         "png_bytes": png_size,
-        "svg_bytes": os.path.getsize(out_svg),
+        "svg_bytes": os.path.getsize(out_svg) if (write_svg and out_svg) else 0,
     }
 
 
@@ -829,6 +970,12 @@ def main(argv=None):
     ap.add_argument("--affinity", default=hex(DEFAULT_AFFINITY))
     ap.add_argument("--dpi", type=int, default=DEFAULT_DPI)
     ap.add_argument("--instance-dpi", type=int, default=DEFAULT_INSTANCE_DPI)
+    ap.add_argument("--font-scale", type=float, default=1.0)
+    ap.add_argument("--precision-figsize", type=float, nargs=2, default=None, metavar=("W", "H"))
+    ap.add_argument("--instance-figsize", type=float, nargs=2, default=None, metavar=("W", "H"))
+    ap.add_argument("--instance-panels", default=None)
+    ap.add_argument("--filename-suffix", default="")
+    ap.add_argument("--no-svg", action="store_true")
     args = ap.parse_args(argv)
 
     for s in (sys.stdout, sys.stderr):
@@ -844,12 +991,27 @@ def main(argv=None):
     if not os.path.isfile(exe):
         raise FileNotFoundError(f"Không tìm thấy bộ giải Release: {exe}")
 
+    suffix = args.filename_suffix or ""
+    write_svg = not args.no_svg
+    panel_keys = None
+    if args.instance_panels:
+        panel_keys = [p.strip() for p in args.instance_panels.split(",") if p.strip()]
+
     # Hình 1: D/D_W0 theo precision@(n - m).
-    prec_png = os.path.join(args.out_dir, "pa1-precision.png")
-    prec_svg = os.path.join(args.out_dir, "pa1-precision.svg")
-    prec_info = plot_precision_figure(args.fig1_csv, prec_png, prec_svg, dpi=args.dpi)
+    prec_png = os.path.join(args.out_dir, f"pa1-precision{suffix}.png")
+    prec_svg = os.path.join(args.out_dir, f"pa1-precision{suffix}.svg") if write_svg else None
+    prec_info = plot_precision_figure(
+        args.fig1_csv,
+        prec_png,
+        prec_svg,
+        dpi=args.dpi,
+        font_scale=args.font_scale,
+        figsize=tuple(args.precision_figsize) if args.precision_figsize else None,
+        write_svg=write_svg,
+    )
     print(
-        f"Đã vẽ {prec_png} ({prec_info['png_bytes'] / 1024:.1f} KB) và {prec_svg}",
+        f"Đã vẽ {prec_png} ({prec_info['png_bytes'] / 1024:.1f} KB)"
+        + (f" và {prec_svg}" if prec_svg else ""),
         flush=True,
     )
 
@@ -895,8 +1057,8 @@ def main(argv=None):
         label_path=label_path,
         w4_dir=args.w4_dir,
     )
-    inst_png = os.path.join(args.out_dir, "pa1-instance.png")
-    inst_svg = os.path.join(args.out_dir, "pa1-instance.svg")
+    inst_png = os.path.join(args.out_dir, f"pa1-instance{suffix}.png")
+    inst_svg = os.path.join(args.out_dir, f"pa1-instance{suffix}.svg") if write_svg else None
     inst_info = plot_instance_routes_figure(
         vrp_instance=vrp_instance,
         instance_meta=chosen,
@@ -905,10 +1067,15 @@ def main(argv=None):
         out_svg=inst_svg,
         dpi=args.instance_dpi,
         w4_fp_edges=w4_fp_edges,
+        font_scale=args.font_scale,
+        figsize=tuple(args.instance_figsize) if args.instance_figsize else None,
+        panel_keys=panel_keys,
+        write_svg=write_svg,
     )
     print(
-        f"Đã vẽ {inst_png} ({inst_info['png_bytes'] / 1024:.1f} KB) và {inst_svg} "
-        f"[instance={inst_name}, n={chosen['customers']}, depot={chosen['depot_mode']}, "
+        f"Đã vẽ {inst_png} ({inst_info['png_bytes'] / 1024:.1f} KB)"
+        + (f" và {inst_svg} " if inst_svg else " ")
+        + f"[instance={inst_name}, n={chosen['customers']}, depot={chosen['depot_mode']}, "
         f"cust={chosen['customer_mode']}, (D_W4 - D_port10)/D_W0={chosen['rel_diff_w4_vs_port10']:.6f}, "
         f"median={selection_stats['median_rel_diff_w4_vs_port10']:.6f}, "
         f"w4_fp={len(w4_fp_edges)}/{num_best_edges}]",
