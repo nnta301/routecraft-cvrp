@@ -194,7 +194,9 @@
 - Làn 1, nhánh `docs/93-slides-pa1`, thư mục `docs/research/slides/pa1/`; PDF và file build không commit.
 - Kết quả: bộ slide 18 trang (1 tiêu đề + 12 nội dung + 5 dự phòng) ở `docs/research/slides/pa1/`, build bằng `build.cmd` (xelatex hai lượt), không lỗi, không tràn trang. Hai hình TikZ mới (minh họa CW, sơ đồ đường ống); bốn hình PNG có sẵn được nhúng. Mọi con số được đối chiếu với `experiments/results/pa1-*.md`. Đã build lại và xem từng trang khi review. PDF không commit (`docs/research/slides/.gitignore`).
 - PR #94 đã squash merge vào `main` (d69b4a6). PDF build ở làn 1.
+
 ## 2026-12-16 — Sửa slide PA1 theo review (#95), đăng ký
+
 - Việc: sửa ba điểm thấy khi review và được người dùng đồng ý: chữ trong hình precision (slide 8) và hình instance (slide 9) quá nhỏ; slide dự phòng 17–18 trống nửa dưới; tiêu đề phụ slide 1 quá dài. Không đổi số liệu hay câu chuyện.
 - Làn 1, nhánh `docs/95-slides-pa1-fix`.
 - Kết quả: tiêu đề phụ rút còn "Báo cáo PA1 quy mô thu nhỏ". Hình precision (slide 8) và hình instance (slide 9) được vẽ lại riêng cho slide với chữ lớn hơn (`docs/research/slides/pa1/figs/`); hình instance chỉ giữ hai panel W4 và `portfolio k=10`. `experiments/pa1/figures.py` thêm tùy chọn (`--font-scale`, kích thước hình, chọn panel), mặc định vẫn vẽ lại đúng từng pixel hai hình đã commit; unittest `experiments/tests` đạt. Slide dự phòng 17–18 dùng chữ lớn hơn và thêm một khối tóm tắt, số đã đối chiếu với `pa1-abp-portfolio.md` và bảng thành phần danh mục. Build xelatex hai lượt: 18 trang, không lỗi, không tràn; đã xem lại từng trang đã sửa.
