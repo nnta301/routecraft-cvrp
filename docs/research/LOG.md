@@ -200,3 +200,9 @@
 - Việc: sửa ba điểm thấy khi review và được người dùng đồng ý: chữ trong hình precision (slide 8) và hình instance (slide 9) quá nhỏ; slide dự phòng 17–18 trống nửa dưới; tiêu đề phụ slide 1 quá dài. Không đổi số liệu hay câu chuyện.
 - Làn 1, nhánh `docs/95-slides-pa1-fix`.
 - Kết quả: tiêu đề phụ rút còn "Báo cáo PA1 quy mô thu nhỏ". Hình precision (slide 8) và hình instance (slide 9) được vẽ lại riêng cho slide với chữ lớn hơn (`docs/research/slides/pa1/figs/`); hình instance chỉ giữ hai panel W4 và `portfolio k=10`. `experiments/pa1/figures.py` thêm tùy chọn (`--font-scale`, kích thước hình, chọn panel), mặc định vẫn vẽ lại đúng từng pixel hai hình đã commit; unittest `experiments/tests` đạt. Slide dự phòng 17–18 dùng chữ lớn hơn và thêm một khối tóm tắt, số đã đối chiếu với `pa1-abp-portfolio.md` và bảng thành phần danh mục. Build xelatex hai lượt: 18 trang, không lỗi, không tràn; đã xem lại từng trang đã sửa.
+
+## 2026-12-17 — Ghi chú thuyết trình PA1 (#98), đăng ký
+
+- Việc: file markdown `docs/research/slides/pa1/speaker-notes.md` gồm lời nói từng slide (có thời lượng) và gợi ý trả lời 12 câu hỏi khó (mục 3 của `report-story-pa1.md`). Người dùng chọn file markdown riêng thay vì `\note{}` trong beamer, nên không sửa `pa1.tex`.
+- Làn 2, nhánh `docs/98-speaker-notes-pa1`. Chạy song song với báo cáo viết (#97, làn 1; không chung file).
+- Kết quả: ba phần: lời nói 18 trang (13 trang chính tổng 14 phút, mỗi ý tối đa hai con số, số đầy đủ ở dòng "Con số cần đọc đúng"; 5 trang dự phòng ghi khi nào mở), 12 câu hỏi khó (câu hỏi, trả lời, slide cần mở, số liệu kèm file nguồn), 6 câu không nên nói theo mục 2. Review lần đầu yêu cầu sửa: lời nói quá dày số, ba câu quá mức (slide 6 "chắc chắn", câu 2 "toàn bộ đăng ký trước", câu 7 "chuyển giao tốt"), xưng hô lẫn lộn; đã sửa ở lần chạy thứ hai. Đã đối chiếu nhãn (a), (c), (d) với LOG ngày 15/12 và việc không dùng vòng thử đặc trưng sau Cổng 1.
