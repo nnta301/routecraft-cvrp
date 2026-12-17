@@ -1,0 +1,22 @@
+% Sơ đồ đường ống thực nghiệm và kiểm chứng bổ đề best_edges (chuyển thể từ bộ slide PA1)
+\begin{tikzpicture}[node distance=0.38cm, scale=0.92, transform shape]
+  \node[box, text width=1.75cm, minimum height=0.95cm] (inst) {Instance\\(\texttt{.vrp})};
+  \node[box, text width=2.15cm, minimum height=0.95cm, right=of inst] (pairs) {Cặp ứng viên\\($s_0 > 0$)};
+  \node[box, text width=2.2cm, minimum height=0.95cm, right=of pairs] (score) {Tính điểm\\(W0 / W2 / W4)};
+  \node[box, text width=1.9cm, minimum height=0.95cm, right=of score] (sort) {Sắp xếp\\giảm dần};
+  \node[box, text width=1.85cm, minimum height=0.95cm, right=of sort] (merge) {Ghép CW\\(1 lượt)};
+  \node[box, text width=1.85cm, minimum height=0.95cm, right=of merge] (val) {Validator\\độc lập};
+  \node[box, text width=1.3cm, minimum height=0.95cm, right=of val] (cost) {Chi phí\\$D$};
+
+  \draw[arr] (inst) -- (pairs);
+  \draw[arr] (pairs) -- (score);
+  \draw[arr] (score) -- (sort);
+  \draw[arr] (sort) -- (merge);
+  \draw[arr] (merge) -- (val);
+  \draw[arr] (val) -- (cost);
+
+  \node[boxok, text width=14.4cm, minimum height=0.85cm, below=0.55cm of sort] (lemma)
+    {\textbf{\textcolor{okgreen}{Kiểm chứng bổ đề (\texttt{best\_edges}):}} xếp mọi cạnh khách--khách của nghiệm PyVRP lên đầu danh sách $\implies$ mọi phép ghép đều khả thi $\implies D \le D_{\text{PyVRP}}$. \textbf{Thực nghiệm trên \texttt{val}: khớp tuyệt đối 100/100 instance} ($D/D_{\text{PyVRP}} = 1.0000$, $0/5{,}275$ cạnh có $s_0 \le 0$).};
+  \draw[arr, okgreen] (lemma.north -| score) -- (score.south);
+  \draw[arr, okgreen] (cost.south) |- (lemma.east);
+\end{tikzpicture}

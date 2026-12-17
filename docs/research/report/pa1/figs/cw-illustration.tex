@@ -1,0 +1,46 @@
+% Hình minh họa thủ tục Clarke-Wright song song (chuyển thể từ bộ slide PA1)
+\begin{tikzpicture}[scale=1.02, transform shape,
+  depot/.style={rectangle, draw=warn, fill=softwarn, thick, minimum size=6mm, font=\small\bfseries},
+  cust/.style={circle, draw=hustprimary, fill=softblue, thick, minimum size=5.5mm, inner sep=0pt, font=\small\bfseries},
+  starroute/.style={draw=black!45, thick},
+  merged/.style={draw=hustprimary, line width=1.5pt},
+  cut/.style={draw=warn, dashed, thick}
+]
+  % --- Bảng trái: khởi tạo n tuyến sao ---
+  \node[font=\small\bfseries, text=hustprimary] at (1.7, 4.65) {1. Khởi tạo: $n$ tuyến sao};
+  \node[depot] (d0) at (1.7, 0.7) {0};
+  \node[cust] (c1) at (0.35, 2.45) {1};
+  \node[cust] (c2) at (1.25, 3.75) {2};
+  \node[cust] (c3) at (2.7, 3.65) {3};
+  \node[cust] (c4) at (3.25, 2.25) {4};
+  \node[cust] (c5) at (0.5, 1.35) {5};
+  \foreach \c in {c1,c2,c3,c4,c5} {
+    \draw[starroute] (d0) -- (\c);
+  }
+  \draw[cut] (c2) -- (c3) node[midway, above, font=\footnotesize, text=warn] {$d_{23}$};
+  \node[font=\footnotesize, text=black!75, align=center] at (1.7, -0.18) {Tổng quãng đường: $\sum_{i=1}^{n} 2 d_{0i}$\\($Q = 10$, $q_i \le 4$)};
+
+  % --- Mũi tên chuyển trạng thái ---
+  \draw[arr, line width=1.25pt] (3.85, 2.35) -- (5.55, 2.35)
+    node[midway, above, font=\footnotesize\bfseries, text=hustprimary, align=center] {ghép cặp $(2,3)$\\$s_0(2,3)$ lớn nhất};
+
+  % --- Bảng phải: sau bước ghép đầu tiên ---
+  \begin{scope}[xshift=5.95cm]
+    \node[font=\small\bfseries, text=hustprimary] at (1.7, 4.65) {2. Sau bước ghép đầu tiên};
+    \node[depot] (d0b) at (1.7, 0.7) {0};
+    \node[cust] (c1b) at (0.35, 2.45) {1};
+    \node[cust] (c2b) at (1.25, 3.75) {2};
+    \node[cust] (c3b) at (2.7, 3.65) {3};
+    \node[cust] (c4b) at (3.25, 2.25) {4};
+    \node[cust] (c5b) at (0.5, 1.35) {5};
+    \foreach \c in {c1b,c4b,c5b} {
+      \draw[starroute] (d0b) -- (\c);
+    }
+    \draw[merged] (d0b) -- (c2b) -- (c3b) -- (d0b);
+    \node[font=\footnotesize, text=hustprimary, align=center] at (1.7, -0.18) {Giảm $s_0(2,3) = d_{02} + d_{03} - d_{23}$\\Tuyến mới: $0 \text{--} 2 \text{--} 3 \text{--} 0$};
+  \end{scope}
+
+  % --- Khung đồng nhất thức CW ---
+  \node[draw=hustprimary, fill=softblue, rounded corners=3pt, inner sep=5pt, font=\footnotesize, text width=12.4cm, align=center]
+    at (4.7, -1.25) {\textbf{\textcolor{hustprimary}{Đồng nhất thức Clarke--Wright:}} $D = \sum_{i=1}^n 2 d_{0i} - \sum_{(i,j)\in M} s_0(i,j)$ \quad (tổng savings của tập phép ghép $M$)};
+\end{tikzpicture}
