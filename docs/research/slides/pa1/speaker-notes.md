@@ -1,10 +1,25 @@
-# Ghi chú thuyết trình cho bộ slide báo cáo PA1
+# Ghi chú thuyết trình cho bộ slide báo cáo Project 1 (Phương án 1 — PA1)
 
-- Tổng thời lượng trình bày dự kiến (Slide 1–13): **14 phút 00 giây** (nằm trong khung 12–15 phút).
-- Thông điệp cốt lõi một câu: điểm cạnh học máy phân biệt cạnh tốt rất chính xác nhưng không giúp Clarke–Wright tốt hơn savings đã tune; chẩn đoán định lượng chỉ rõ nguyên nhân; và phân tích thăm dò sau Cổng 1 cho thấy với một thủ tục rẻ như CW, "đo" bằng một danh mục tĩnh nhỏ hiệu quả hơn "đoán" cấu hình từ đặc trưng.
-- Phân bổ thời lượng: mở đầu và giao thức `3:30`, kết quả âm chốt trước và chẩn đoán `6:00`, thăm dò sau Cổng 1 `3:15`, kết luận và giới hạn `1:15`.
+- **Hai kịch bản thời lượng:**
+  - **Bản rút gọn cho buổi bảo vệ 15 phút (`07:30–07:45`, 04/01/2027):** trình bày slide **`6:30`** + demo live CLI **`2:30`** + hỏi đáp **`6:00`**.
+  - **Bản đầy đủ (tham khảo chi tiết từng slide 1–13):** **14 phút 00 giây**.
+- **Thông điệp cốt lõi một câu:** điểm cạnh học máy phân biệt cạnh tốt rất chính xác nhưng không giúp Clarke–Wright tốt hơn savings đã tune; chẩn đoán định lượng chỉ rõ nguyên nhân; và phân tích thăm dò sau Cổng 1 cho thấy với một thủ tục rẻ như CW, "đo" bằng một danh mục tĩnh nhỏ hiệu quả hơn "đoán" cấu hình từ đặc trưng.
 
-## Phần 1: Lời nói từng slide
+## Kịch bản rút gọn 6 phút 30 giây (khuyên dùng cho buổi bảo vệ 15 phút)
+
+| Khối slide | Thời lượng | Mốc tích lũy | Trọng tâm cần nói |
+|---|---:|---:|---|
+| Slide 1–4 (Mở bài & Giao thức) | `1:30` | `1:30` | Giới thiệu PA1 (học điểm ghép cho CW), 4 biến thể `W0 / W1-grid / W2 / W4`, nghịch lý AUC `0.977`, nêu rõ quy mô thu nhỏ (`500/100/200`, chưa 2-opt) và Cổng 1 (`0.3%`). |
+| Slide 5–6 (Kết quả âm chốt trước) | `1:15` | `2:45` | Cổng 1 FAIL (`0.000%`, `48/6/46`); chạy 1 lần trên `test` xác nhận W4 không hơn W2 (`+0.104%`, ngưỡng `-0.5%` ngoài CI 95%). |
+| Slide 7–9 (Chẩn đoán định lượng) | `1:45` | `4:30` | Bổ đề `best_edges` khớp `100/100` (loại lỗi kỹ thuật); ở `σ = 0.2`, cả prec (`TV 0.950 / TB 0.900`) lẫn `D/D_W0` (`TV 0.981 / TB 1.027`) đều lệch đuôi xấu; giữa các họ điểm, precision không đủ (W0 `0.274` thắng xa `p_only` `0.581`); AUC tụt `0.977 → 0.891` trên 10-NN, dương giả tụ gần kho. |
+| Slide 10–12 (Thăm dò sau Cổng 1) | `1:15` | `5:45` | Tách rõ ranh giới thăm dò (`LOG.md` 15/12; nền W2/oracle ghi 14/12); mặt đáp ứng gồ ghề (`±0.1` chỉ giữ `15–16%`) nên "đoán" (`selector top-1`) thua; "đo" bằng danh mục `k = 10` (`1.56 ms`) đóng `71.8%` khoảng trống (`48.5%` từ chạy 10 bộ ngẫu nhiên + `23.3` điểm % nhờ chọn tham lam), cùng chiều trên A/B/P (`3.00%`). |
+| Slide 13 (Kết luận & Bước tiếp) | `0:45` | `6:30` | Nhấn 3 khẳng định + 4 ranh giới không nói quá; bước tiếp: 2-opt/relocate + mở rộng dữ liệu. Chuyển thẳng sang **Demo live (`2:30`)**: chạy `python experiments/demo_defense.py` (minh họa `A-n32-k5` và `P-n50-k8`: `W0 = W2 = 650 → Port k=10 = 644` vs `Oracle = 641`, `-0.92%` sát trung vị `-1.13%`, `9` tuyến so với BKS `8` tuyến; nhắc rõ W4 không chạy trên A/B/P do dừng ở Cổng 1). |
+
+---
+
+## Phần 1: Lời nói chi tiết từng slide (bản đầy đủ 14 phút — tham khảo)
+
+- Phân bổ bản đầy đủ: mở đầu và giao thức `3:30`, kết quả âm chốt trước và chẩn đoán `6:00`, thăm dò sau Cổng 1 `3:15`, kết luận và giới hạn `1:15`.
 
 ### Slide 1: Học điểm ghép cho Clarke–Wright trong CVRP: kết quả âm và một baseline rẻ
 
@@ -13,7 +28,7 @@
   - Chào thầy cô và mọi người; hôm nay em trình bày báo cáo PA1 ở quy mô thu nhỏ về việc học điểm ghép cho thuật toán Clarke–Wright trong CVRP.
   - Em đặt kết quả âm lên ngay từ tiêu đề: bộ phân loại cạnh phân biệt cạnh tốt rất chính xác, nhưng khi đưa vào Clarke–Wright thì không giúp quãng đường ngắn hơn savings đã tune.
   - Phần chẩn đoán giải thích rõ vì sao, và phân tích thăm dò sau đó chỉ ra rằng với thủ tục rẻ như Clarke–Wright, "đo" trên một danh mục tĩnh nhỏ hiệu quả hơn "đoán" cấu hình từ đặc trưng.
-- **Con số cần đọc đúng:** Không có số liệu thực nghiệm trên trang tiêu đề (chỉ nêu đúng phạm vi PA1 quy mô thu nhỏ, mốc 12/2026).
+- **Con số cần đọc đúng:** Không có số liệu thực nghiệm trên trang tiêu đề (chỉ nêu đúng phạm vi Phương án 1 — PA1 quy mô thu nhỏ, mốc 01/2027).
 - **Câu chuyển slide:** Trước khi vào kết quả, em xin nhắc nhanh cơ chế của Clarke–Wright song song để thấy vì sao chỉ đổi thứ tự ghép đã đổi hẳn nghiệm.
 
 ### Slide 2: CVRP và Clarke–Wright song song: thứ tự ghép quyết định nghiệm
@@ -44,7 +59,7 @@
   - Giao thức được chốt trước để tránh đặt ngưỡng sau khi thấy số liệu; bảng trên so song song bản đầy đủ và bản thu nhỏ em chạy cho Sprint 3.
   - Bản thu nhỏ rút tập sinh kiểu X xuống 500/100/200 bài (n từ 20–99), dùng nhãn PyVRP ngắn làm cận dưới, chưa chạy 2-opt và chưa chạy W4 trên bộ chuẩn A, B, P.
   - Ở khung xanh trái, Cổng 1 yêu cầu trên tập val, W4 phải cải thiện trung vị ít nhất 0.3% so với W2; nếu không đạt thì khóa mô hình và dừng ở kết quả âm.
-  - Ở khung xanh phải, Tiêu chí 1 đòi trung vị Δ ≤ -0.5% có ý nghĩa thống kê, còn Tiêu chí 2 kiểm xem với n < 100 thì W4 có đứng sát lưới cùng ngân sách hay không.
+  - Ở khung xanh phải, Tiêu chí 1 gốc đặt trên 73 bài A ∪ B ∪ P (và nhất quán trên tập test sinh), đòi trung vị Δ ≤ -0.5% có ý nghĩa thống kê; còn Tiêu chí 2 kiểm xem với n < 100 thì W4 có đứng sát lưới cùng ngân sách hay không.
 - **Con số cần đọc đúng:** Chốt trước `26/11/2026`; đầy đủ `~2,000 / 300 / 500` vs thu nhỏ `500 / 100 / 200` (`n ∈ [20, 99]`); PyVRP `3` seed (`2 + 0.05n` s/seed); `73` bài A ∪ B ∪ P; Cổng 1 ngưỡng `0.3%` trên `val` (`n = 100`); Tiêu chí 1: TV `Δ ≤ -0.5%`, Holm `p < 0.05`, thắng `≥ 60%`; Tiêu chí 2: `≤ +0.2%`.
 - **Câu chuyển slide:** Áp đúng Cổng 1 đó lên tập kiểm định val, kết quả như sau.
 
@@ -81,15 +96,15 @@
 - **Con số cần đọc đúng:** `best_edges` khớp `100/100` bài `val`, `0/100` bài có `D > D_PyVRP`, `D/D_PyVRP = 1.0000`; `0/5,275` cạnh có `s_0 ≤ 0`; sai số đồng nhất thức `= 0` trên `2,800/2,800` lượt chạy; `freq (σ = 0)` đạt `D/D_W0 = 0.960` (`D/D_PyVRP = 1.011`).
 - **Câu chuyển slide:** Đường ống sạch và nhãn đủ tốt, vậy xác suất p còn thiếu bao nhiêu độ chính xác để Clarke–Wright một lượt hưởng lợi?
 
-### Slide 8: Chẩn đoán (2/3): ngưỡng precision@(n – m) cần ≈ 0.9, p chỉ đạt 0.58
+### Slide 8: Chẩn đoán (2/3): độ nhạy đuôi của CW và vì sao precision chưa đủ
 
 - **Thời lượng gợi ý:** 1:15 (tổng tích lũy: 8:15)
 - **Lời nói gợi ý:**
   - Biểu đồ bên trái vẽ độ chính xác ở đầu danh sách precision@(n - m) theo tỉ số quãng đường D/D_W0, với vạch đứt ngang ở 1.0 là mốc W0.
-  - Trên đường xanh dương, chỉ cần thêm nhiễu nhỏ khiến precision tụt về 0.90 là quãng đường đã vượt lên 1.027 — tệ hơn W0, vì Clarke–Wright tham lam một lượt không sửa được vài phép ghép sai sớm.
-  - Dấu cộng màu cam ở giữa là p_only: precision chỉ đạt 0.58, xa ngưỡng cần thiết, khiến quãng đường dài hơn W0 tới 15.8%.
+  - Trên đường xanh dương, ở nhiễu σ = 0.2 cả precision (trung vị 0.950, trung bình 0.900) lẫn D/D_W0 (trung vị 0.981, trung bình 1.027) đều lệch đuôi về phía xấu — cho thấy CW tham lam một lượt cực nhạy với đuôi lỗi ghép sớm.
+  - Dấu cộng màu cam ở giữa là p_only: precision đạt 0.58 — gấp đôi W0 (0.274) — nhưng quãng đường vẫn dài hơn W0 15.8%, chứng tỏ giữa các họ điểm khác nhau precision không đủ để xếp hạng mà loại lỗi và lượng savings bị mất mới quyết định D.
   - Chuyển phần đuôi về lại savings cắt được tới 88% thiệt hại đó, giải thích vì sao cấu hình tốt nhất của W4 buộc phải co trọng số của p xuống còn 0.1.
-- **Con số cần đọc đúng:** `freq (σ = 0)`: prec `0.946`, `D/D_W0 = 0.960`; `σ = 0.2`: prec `0.900`, AUC `0.990`, `D/D_W0 = 1.027`; `σ = 0.3`: prec `0.737`, `D/D_W0 = 1.410`; `p_only`: prec `0.581` (gấp `2.1×` W0 `0.274`), `D/D_W0 = 1.158` (`+15.8%`, `+1.11` tuyến); `two_phase_0.8` cắt `88%` thiệt hại (`1.158 → 1.019`); ngưỡng chỉ dấu `≈ 0.9`.
+- **Con số cần đọc đúng:** `freq (σ = 0)`: prec TB `0.946` (TV `1.000`), `D/D_W0 = 0.960`; `σ = 0.2`: AUC `0.990`, prec TV `0.950` / TB `0.900`, `D/D_W0` TV `0.981` / TB `1.027`; `σ = 0.3`: prec TV `0.767` / TB `0.737`, `D/D_W0` TV `1.393` / TB `1.410`; `p_only`: prec `0.581` (gấp `2.1×` W0 `0.274`), `D/D_W0 = 1.158` (`+15.8%`, `+1.11` tuyến); `two_phase_0.8` cắt `88%` thiệt hại (`1.158 → 1.019`).
 - **Câu chuyển slide:** Vậy tại sao một mô hình có AUC gộp 0.977 lại chỉ đạt precision đầu danh sách 0.58, và các dự đoán sai nằm ở đâu?
 
 ### Slide 9: Chẩn đoán (3/3): AUC gộp 0.977 vs 0.89 trên 10-NN; dương giả gần kho
@@ -107,7 +122,7 @@
 
 - **Thời lượng gợi ý:** 1:00 (tổng tích lũy: 10:30)
 - **Lời nói gợi ý:**
-  - Khung đỏ trên cùng đánh dấu ranh giới: từ đây đến Slide 12 là phân tích thăm dò sau Cổng 1, nằm ngoài giao thức gốc. Các cấu hình được khai báo trong LOG trước khi chạy, khóa trên train/val rồi chạy một lần trên test.
+  - Khung đỏ trên cùng đánh dấu ranh giới: từ đây đến Slide 12 là phân tích thăm dò sau Cổng 1, nằm ngoài giao thức gốc. Các cấu hình thăm dò được khai báo trong LOG ngày 15/12, khóa trên train/val rồi chạy đúng một lần trên test (lưu ý kết quả nền W2 và oracle trên test đã được ghi ngày 14/12).
   - Hai bản đồ nhiệt vẽ tỉ số quãng đường theo tham số (λ, μ) của hai bài test: màu tím đậm là tốt, màu vàng là kém, ngôi sao đỏ là điểm oracle.
   - Có hai đặc điểm nổi bật: vị trí ngôi sao oracle nhảy rất xa giữa hai bài, và ngay quanh oracle là các ô sáng màu xen kẽ rời rạc chứ không phải thung lũng trơn.
   - Vì bề mặt gồ ghề như vậy, chỉ cần đoán lệch một bước lưới ±0.1 quanh oracle là đã mất phần lớn lợi ích, chỉ còn thu hồi khoảng 15%–16% khoảng trống tới oracle.
@@ -131,7 +146,7 @@
 - **Lời nói gợi ý:**
   - Trên tập test, danh mục tĩnh k = 10 thắng W2 với tỉ số 160/22/18 và dẫn đầu trên mọi phân nhóm.
   - Chỉ trong 1.6 ms chạy thuần C++, danh mục này đóng 72% khoảng trống tới oracle, còn bộ chọn top-1 tiếp tục đứng ngang W2.
-  - Đường xanh nằm hẳn dưới dải đối chứng ngẫu nhiên, cho thấy lợi ích đến từ việc chọn đúng bộ. Ở cùng ngân sách với W4 (k = 56), danh mục tiến sát mức oracle và ngắn hơn W4 1.48% (trung vị).
+  - Đường xanh nằm hẳn dưới dải đối chứng ngẫu nhiên: chạy 10 bộ ngẫu nhiên chứa W0 đã đóng 48.5% khoảng trống, còn chọn tham lam cộng thêm 23.3 điểm phần trăm để lên 71.8%. Ở cùng ngân sách với W4 (k = 56), danh mục tiến sát mức oracle và ngắn hơn W4 1.48% (trung vị).
   - Ở góc dưới phải, chạy thử nguyên danh mục đã khóa lên bộ chuẩn CVRPLIB A, B, P chỉ mang tính mô tả ngoài miền nhưng cũng cho cùng chiều giảm quãng đường so với W2.
 - **Con số cần đọc đúng:** `portfolio k = 10` (`test`): gap `3.49%`, `R = 0.9837`, TV `Δ = -0.81%`, `160/22/18`, `1.56 ms`, Holm `p = 2.3e-26`, đóng `71.8%` khoảng trống, rẻ hơn lưới `≈ 430×`, dẫn `9/9` nhóm; so ngẫu nhiên (`200` tập): `0.9837` vs `0.9887 [0.9860, 0.9927]`; ngang ngân sách W4 (`k = 56`, `8.54 ms`): `R = 0.9799` (oracle test `0.9778`), TV `Δ = -1.48% [-1.67, -1.23]%`, `177/3/20`; CVRPLIB A/B/P (`73` bài, mô tả): gap TB từ `5.42%` (W0) / `4.58%` (W2) xuống `3.00%` (`60/11/2`, TV `Δ = -1.13%`, oracle `2.00%`).
 - **Câu chuyển slide:** Khép lại bài trình bày, em xin tóm gọn những gì được phép khẳng định, những ranh giới không tuyên bố quá mức, và hướng đi tiếp theo.
@@ -140,17 +155,17 @@
 
 - **Thời lượng gợi ý:** 1:15 (tổng tích lũy: 14:00)
 - **Lời nói gợi ý:**
-  - Ba điểm rút ra, đặt kết quả âm lên đầu: W4 không hơn W2 trên tập test, và với Clarke–Wright một lượt thì precision đầu danh sách quan trọng hơn AUC gộp. Ngoài ra, danh mục nhỏ k = 10 là một baseline rẻ mà mọi cách học nên so sánh.
+  - Ba điểm rút ra, đặt kết quả âm lên đầu: W4 không hơn W2 trên tập test, và với Clarke–Wright một lượt thì precision đầu danh sách cao vẫn chưa đủ (loại lỗi và lượng savings bị mất cũng quyết định chất lượng). Ngoài ra, danh mục nhỏ k = 10 là một baseline rẻ mà mọi cách học nên so sánh.
   - Về tài liệu: kết quả này không mâu thuẫn với Legrand et al. (2021) mà bổ sung phép so với savings đã tune, còn ý tưởng savings tham số hóa và danh mục không được em tuyên bố là mới.
   - Bên khung đỏ là bốn ranh giới em không vượt quá: không kết luận học điểm cạnh vô ích nói chung, và không lấy thời gian Python của W4 làm chứng cứ tốc độ. Em cũng không gọi danh mục là phương pháp mới, hay gọi gap so với PyVRP ngắn là gap tối ưu.
   - Bước tiếp theo ưu tiên nhất là thêm local search như 2-opt và relocate để xem chênh lệch dựng nghiệm còn giữ lại bao nhiêu, rồi mở rộng quy mô đầy đủ và kiểm định chuẩn trên A, B, P.
-- **Con số cần đọc đúng:** `200` bài `test` (`n = 20–99`), `-0.5%` ngoài CI 95%; `prec@(n - m) ≈ 0.9+`, AUC `0.977` vs `10-NN 0.891`; `k = 10` (`1.56 ms`, đóng `72%`); W4 Python `8.56 ms` vs danh mục C++ `1.56 ms`; gap `2.85%`/`3.49%` vs PyVRP ngắn; quy mô đầy đủ `~2,000/300/500`.
+- **Con số cần đọc đúng:** `200` bài `test` (`n = 20–99`), `-0.5%` ngoài CI 95%; `freq_sigma_0.2` prec TV `0.950` / TB `0.900`, `D/D_W0` TV `0.981` / TB `1.027`, W0 prec `0.274` vs `p_only` `0.581`, AUC `0.977` vs `10-NN 0.891`; `k = 10` (`1.56 ms`, đóng `71.8%`: `48.5%` ngẫu nhiên + `23.3` điểm % chọn tham lam); W4 Python `8.56 ms` vs danh mục C++ `1.56 ms`; gap `2.85%`/`3.49%` vs PyVRP ngắn; quy mô đầy đủ `~2,000/300/500`.
 - **Câu chuyển slide:** Em xin kết thúc phần trình bày tại đây; cảm ơn thầy cô và mọi người đã lắng nghe, em rất mong nhận được câu hỏi và góp ý ạ.
 
 ### Slide 14: Backup: Mối đe dọa tính hợp lệ (Threats to validity)
 
 - **Khi nào mở:** Mở khi giám khảo hỏi tổng quát về hạn chế thực nghiệm, kỷ luật sau Cổng 1, chất lượng nhãn, sự thiếu vắng 2-opt, hoặc chi tiết kiểm chứng sai khác số thực 1-ULP.
-- **Nội dung hiển thị:** Bảng tóm tắt 7 nhóm mối đe dọa tính hợp lệ kèm phản hồi định lượng (CI 95% `[-0.038, +0.232]%`, `freq` `0.960`, ngưỡng `prec@(n - m) ≈ 0.9+`, phân vị 5% đối chứng ngẫu nhiên, và truy vết `3/2,000` lượt lệch 1-ULP khớp `0/2,000` khi truyền đúng tọa độ `float64` từ `matrix.npz`).
+- **Nội dung hiển thị:** Bảng tóm tắt 7 nhóm mối đe dọa tính hợp lệ kèm phản hồi định lượng (CI 95% `[-0.038, +0.232]%`, `freq` `0.960`, ở `σ = 0.2` cả prec `TV 0.950 / TB 0.900` lẫn `D/D_W0` `TV 0.981 / TB 1.027` đều lệch đuôi xấu và W0 `0.274` thắng xa `p_only` `0.581`, tách `48.5%` ngẫu nhiên vs `+23.3` điểm % chọn tham lam, và truy vết `3/2,000` lượt lệch 1-ULP khớp `0/2,000` khi truyền đúng tọa độ `float64` từ `matrix.npz`; trên 73 bài CVRPLIB A/B/P chỉ có duy nhất 1 ngoại lệ 1-ULP khi chạy CLI thập phân là `A-n37-k5`: `697` vs `698` trong bảng `float64`).
 
 ### Slide 15: Backup: Thử nghiệm thăm dò s_W2 + κ · d̄ · p (val và test)
 
@@ -184,7 +199,7 @@
 ### 2. Trượt cổng rồi mới đi tìm cái thắng?
 
 - **Cách giám khảo có thể hỏi:** "Em thấy W4 trượt Cổng 1 rồi mới quay sang thử danh mục và bộ chọn để có câu chuyện thắng mang lên báo cáo, như vậy có phải p-hacking sau khi nhìn dữ liệu không?"
-- **Trả lời gợi ý:** Đây là mối lo hoàn toàn xác đáng, nên em tách ranh giới rất rõ từ tiêu đề đến Slide 10 và Slide 13: kết quả chính chốt trước là kết quả âm của W4, còn danh mục chỉ được báo cáo như phát hiện thăm dò sau Cổng 1, không phải phương pháp đề xuất đã xác nhận. Cụ thể, các cấu hình thăm dò — (a) bộ chọn theo instance, (c) `W2 + κ·dbar·p`, và (d) danh mục tĩnh `k` bộ — đều được khai báo trong `LOG.md` trước khi chạy, kèm quy tắc chọn cố định trên `train`/`val`. Tập `test` chỉ chạy đúng một lần, áp hiệu chỉnh Holm–Bonferroni trên các so sánh với W2, và vòng thử đặc trưng bổ sung mà giao thức cho phép sau Cổng 1 đã không được sử dụng (ghi nhận trong `LOG.md` ngày 2026-12-15).
+- **Trả lời gợi ý:** Đây là mối lo hoàn toàn xác đáng, nên em tách ranh giới rất rõ từ tiêu đề đến Slide 10 và Slide 13: kết quả chính chốt trước là kết quả âm của W4, còn danh mục chỉ được báo cáo như phát hiện thăm dò sau Cổng 1, không phải phương pháp đề xuất đã xác nhận. Cụ thể, các cấu hình thăm dò — (a) bộ chọn theo instance, (c) `W2 + κ·dbar·p`, và (d) danh mục tĩnh `k` bộ — đều được khai báo trong `LOG.md` ngày 15/12 trước khi chạy, kèm quy tắc chọn cố định trên `train`/`val`. Mô hình `W4` và từng cấu hình thăm dò đều chỉ chạy đúng một lần trên `test` sau khi khóa (riêng kết quả nền `W2` và oracle trên `test` đã ghi trong `LOG.md` ngày 14/12 trước khi đăng ký nhánh thăm dò), áp hiệu chỉnh Holm–Bonferroni trên các so sánh với W2, và vòng thử đặc trưng bổ sung mà giao thức cho phép sau Cổng 1 đã không được sử dụng.
 - **Slide cần mở:** Slide 4, Slide 10, Slide 13, Backup Slide 14.
 - **Số liệu hỗ trợ và nguồn:** Khai báo cấu hình thăm dò (a), (c), (d) và xác nhận không dùng vòng thử đặc trưng sau Cổng 1 (`docs/research/LOG.md`, 2026-12-15); đánh giá một lần trên `test` (`n = 200`), hiệu chỉnh Holm trên `8` so sánh `vs W2` (`portfolio k = 10`: Holm `p = 2.29e-26`, `W4`: Holm `p = 1.0000`) (`experiments/results/pa1-final-test.md`).
 
@@ -198,7 +213,7 @@
 ### 4. Mô hình hay đặc trưng khác thì sao?
 
 - **Cách giám khảo có thể hỏi:** "Em mới chỉ thử HistGradientBoosting với 14 đặc trưng cạnh và cộng tuyến tính; nếu dùng GNN, MLP hay học tăng cường thì sao — có thể kết luận học điểm cạnh không hiệu quả không?"
-- **Trả lời gợi ý:** Em tuyệt đối không kết luận học điểm cạnh vô ích cho CW, vì câu hỏi về mô hình, đặc trưng hay hàm mất mát khác là điều thực nghiệm này chưa trả lời được; em chỉ khẳng định cấu hình W4 hiện tại không hơn W2. Giá trị thực tế mà phần chẩn đoán mang lại là một thanh chắn định lượng cho các mô hình sau: khi sắp thuần theo điểm cho CW một lượt, ngay cả `freq` cộng nhiễu `σ = 0.2` đạt `precision@(n - m) = 0.900` (AUC `0.990`) mà `D/D_W0` đã xấu hơn W0 (`1.027`). Vì vậy, hướng học tiếp theo cần đẩy độ chính xác đầu danh sách lên cỡ `0.9+` hoặc tối ưu trực tiếp chất lượng nghiệm thay vì phân loại cạnh độc lập.
+- **Trả lời gợi ý:** Em tuyệt đối không kết luận học điểm cạnh vô ích cho CW, vì câu hỏi về mô hình, đặc trưng hay hàm mất mát khác là điều thực nghiệm này chưa trả lời được; em chỉ khẳng định cấu hình W4 hiện tại không hơn W2. Phần chẩn đoán cho thấy một đặc tính quan trọng mà các mô hình sau cần vượt qua: precision cao chưa đủ cho CW một lượt — ở `freq_sigma_0.2` (AUC `0.990`), cả `precision@(n - m)` (TV `0.950`, TB `0.900`) lẫn `D/D_W0` (TV `0.981`, TB `1.027`) đều lệch đuôi về phía xấu; còn giữa các họ điểm khác nhau, bản thân W0 chỉ có precision `0.274` vẫn hơn hẳn `p_only` (`0.581`). Vì vậy, hướng học tiếp theo không thể chỉ tối ưu phân loại cạnh độc lập mà cần tránh các phép ghép sai làm mất nhiều savings hoặc tối ưu trực tiếp quãng đường `D` của CW.
 - **Slide cần mở:** Slide 8, Slide 13, Backup Slide 14.
 - **Số liệu hỗ trợ và nguồn:** `freq_sigma_0.2`: `prec@(n - m) = 0.9001`, AUC gộp `= 0.9898`, `D/D_W0 = 1.0266`; `freq_sigma_0.3`: `prec@(n - m) = 0.7367`, `D/D_W0 = 1.4096`; `p_only`: `prec@(n - m) = 0.5813`, `D/D_W0 = 1.1582` (`experiments/results/pa1-diagnosis.md`).
 
@@ -212,7 +227,7 @@
 ### 6. Danh mục chỉ là chạy nhiều lần? So với W2 là không cùng thời gian.
 
 - **Cách giám khảo có thể hỏi:** "Danh mục `k = 10` chạy 10 lượt CW nên tốn thời gian gấp 10 lần W2; thắng như vậy chẳng qua là chạy nhiều lần rồi chọn cái ngắn nhất thôi chứ có gì đặc biệt?"
-- **Trả lời gợi ý:** Đúng là danh mục `k = 10` tốn khoảng `10` lần thời gian của W2 (`1.56 ms` so với `0.15 ms`), dù vẫn rẻ hơn chạy cả lưới (`671 ms`) khoảng `430` lần mà thu hồi được `71.8%` khoảng trống. Tuy nhiên, em đã chạy đối chứng với `200` tập ngẫu nhiên cùng kích thước có chứa W0 để tách hiệu ứng "chọn đúng bộ" khỏi hiệu ứng "chỉ chạy nhiều lần": danh mục tham lam đóng băng nằm dưới hẳn phân vị `5%` của nhóm ngẫu nhiên ở mọi `k ≥ 2` trên `test` (tại `k = 10` là `0.9837` so với trung bình ngẫu nhiên `0.9887`). Mặt khác, mọi cách cố đoán 1 bộ đều không thắng W0/W2 (`nn_transfer = 1.0017`, `random_transfer = 1.0077`, `selector top-1 = 0.9992`), và nếu so ngang ngân sách thời gian với W4 (`k = 56`, `8.54 ms` vs `8.56 ms`, mô tả trên `test`), danh mục đạt `R = 0.9799` (sát oracle test `0.9778`), ngắn hơn W4 `1.48%` (trung vị) — tất nhiên em vẫn giữ lưu ý W4 đang gồm `8.38 ms` phụ phí Python.
+- **Trả lời gợi ý:** Đúng là danh mục `k = 10` tốn khoảng `10` lần thời gian của W2 (`1.56 ms` so với `0.15 ms`), dù vẫn rẻ hơn chạy cả lưới (`671 ms`) khoảng `430` lần mà thu hồi được `71.8%` khoảng trống. Để tách hiệu ứng "chọn đúng bộ" khỏi hiệu ứng "chỉ chạy nhiều lần", em đã chạy đối chứng với `200` tập ngẫu nhiên cùng kích thước có chứa W0: chạy `10` bộ ngẫu nhiên đã đóng sẵn `48.5%` khoảng trống (`R = 0.9887`), còn chọn tham lam trên `train` cộng thêm `+23.3` điểm phần trăm để lên `71.8%` (`0.9837`, nằm dưới hẳn phân vị `5%` của nhóm ngẫu nhiên ở mọi `k ≥ 2` trên `test`). Mặt khác, mọi cách cố đoán 1 bộ đều không vượt được W2 ở trung vị (`selector top-1 = 0.9992` trên `test` và `per_class = 0.9983` trên `val` chỉ nhỉnh nhẹ hơn W0 về trung bình, còn `nn_transfer = 1.0017` và `random_transfer = 1.0077` kém cả W0). Nếu so ngang ngân sách thời gian với W4 (`k = 56`, `8.54 ms` vs `8.56 ms`, mô tả trên `test`), danh mục đạt `R = 0.9799` (sát oracle test `0.9778`), ngắn hơn W4 `1.48%` (trung vị) — tất nhiên em vẫn giữ lưu ý W4 đang gồm `8.38 ms` phụ phí Python.
 - **Slide cần mở:** Slide 11, Slide 12, Backup Slide 14, Backup Slide 16.
 - **Số liệu hỗ trợ và nguồn:** Thời gian TV `test`: W2 `0.152 ms`, `portfolio k = 10` `1.562 ms`, `W1-grid` `670.996 ms`, W4 `8.556 ms` (Python `8.376 ms`), `selector top-1` `R = 0.9992` (`experiments/results/pa1-final-test.md`); `nn_transfer = 1.0017`, `random_transfer = 1.0077` (`experiments/results/pa1-portfolio.md`); đối chứng `200` tập ngẫu nhiên trên `test`: `k = 10` `0.9837` vs `0.9887 [0.9860, 0.9927]`; ngang ngân sách `k = 56` (`8.540 ms`): `R = 0.9799` (oracle test `0.9778`), TV `Δ` vs W4 `-1.477% [-1.673%, -1.228%]`, `177/3/20` (`experiments/results/pa1-portfolio-checks.md`).
 
@@ -258,11 +273,39 @@
 - **Slide cần mở:** Slide 3, Slide 6, Slide 10, Slide 12.
 - **Số liệu hỗ trợ và nguồn:** `W1-grid`: `8,820` bộ lưới, `test` gap TB `2.847%`, `D/D_W0 = 0.9778`, thời gian TV `670.996 ms`; `portfolio k = 10`: `1.562 ms`, khép `71.8%` khoảng trống `W2 → oracle` (`experiments/results/pa1-final-test.md`); độ nhạy cục bộ `±0.1` quanh oracle chỉ thu hồi `14.8%` (`val`) và `16.3%` (`test`) (`experiments/results/pa1-portfolio-checks.md`).
 
+### 13. Vì sao phạm vi hiện tại khác với `proposal.md` ban đầu (chưa có 2-opt, chưa có web app, lại thử ML)?
+
+- **Cách giám khảo có thể hỏi:** "Trong đề xuất ban đầu em ghi làm `NN`, `CW`, `2-opt` kèm web app trực quan hóa và không mở rộng sang ML; vì sao báo cáo hôm nay lại tập trung vào học điểm ghép cho CW mà chưa có `2-opt` hay web?"
+- **Trả lời gợi ý:** Sau khi hoàn thành lõi C++17, parser, validator độc lập, `NN`, `CW` và lưới tham số ở Sprint 1–2, em trao đổi và thống nhất ưu tiên chiều sâu thực nghiệm cho hướng **Phương án 1 (PA1)** — kiểm định chặt chẽ xem học điểm ghép có cải thiện được bước dựng nghiệm CW hay không. Em chọn cô lập thuần bước dựng nghiệm (chưa ghép `2-opt`) để chẩn đoán chính xác nguyên nhân kết quả âm mà không bị hậu xử lý che lấp, và đã rút ra được baseline danh mục tĩnh `k = 10` rất rẻ. Các phần còn lại theo đúng lộ trình ban đầu (`2-opt` / relocate ở Sprint 4 và lớp web trực quan hóa) sẽ được triển khai ở giai đoạn tiếp theo trên đúng lõi C++ và hợp đồng JSON đã kiểm chứng sẵn này.
+- **Slide cần mở:** Slide 4, Slide 13.
+- **Nguồn đối chiếu:** `docs/sprints/sprint-03.md`, `docs/roadmap.md`, `docs/research/novelty-review-learned-cw.md`.
+
+### 14. W0 có precision 0.27 mà hơn `p_only` 0.58, vậy `precision@(n − m)` giải thích được gì?
+
+- **Cách giám khảo có thể hỏi:** "Bản thân W0 chỉ có `precision@(n - m) = 0.274` mà vẫn tốt hơn hẳn `p_only` (`0.581`) và `neg_dist` (`0.486`); vậy chỉ số precision đó thực sự giải thích được gì?"
+- **Trả lời gợi ý:** Đây chính là lý do em không đặt một ngưỡng precision cố định mà kết luận *precision cao chưa đủ*: theo đồng nhất thức `D = Σ 2·d_0i − Σ s_0`, tổng quãng đường `D` do tổng savings của toàn bộ phép ghép quyết định, không phải AUC gộp hay riêng precision. W0 có precision thấp hơn vì nó chọn nhiều cạnh không nằm trong nghiệm PyVRP, nhưng những cạnh đó vẫn có `s_0` cao (`1,062`/phép ghép); ngược lại `p_only` thiên về ghép sớm các cặp gần kho (`min(d_0i, d_0j)/d̄ = 0.921` vs `0.964`), vừa có savings trung bình thấp hơn (`-1.7%`/phép ghép: `1,044` vs `1,062`) vừa khóa đầu mút sớm khiến thực hiện ít hơn `1.11` phép ghép (`+1.11` tuyến), làm tổng `Σ s_0` giảm `2,104.8` đơn vị. Còn trên cùng họ điểm `freq + noise`, ở `σ = 0.2` cả precision (`TV 0.950`, `TB 0.900`) lẫn `D/D_W0` (`TV 0.981`, `TB 1.027`) đều lệch đuôi về phía xấu, chứng minh CW một lượt cực nhạy với đuôi lỗi ghép sớm.
+- **Slide cần mở:** Slide 8, Slide 9.
+- **Số liệu hỗ trợ và nguồn:** `w0`: prec `0.2736`, `D/D_W0 = 1.0000`, `52.54` ghép, `Σ s_0 = 55,805.6` (`1,062`/ghép); `p_only`: prec `0.5813`, `D/D_W0 = 1.1582`, `51.43` ghép (`-1.11`), `Σ s_0 = 53,700.8` (`1,044`/ghép, `-1.7%`); `freq_sigma_0.2`: prec TV `0.9502` / TB `0.9001`, `D/D_W0` TV `0.9808` / TB `1.0266` (`experiments/results/pa1-diagnosis.csv`).
+
+### 15. Bỏ phần chạy nhiều lần đi thì danh mục tham lam còn đóng góp bao nhiêu?
+
+- **Cách giám khảo có thể hỏi:** "Nếu tách riêng hiệu ứng chạy 10 lần ra thì bản thân thuật toán chọn danh mục tham lam của em thực chất đóng góp thêm được bao nhiêu phần trăm?"
+- **Trả lời gợi ý:** Em tách thẳng bằng cặp con số từ phép đối chứng mô tả `200` danh mục ngẫu nhiên cùng cỡ chứa `W0` trên tập `test`: chạy `10` bộ tham số ngẫu nhiên chứa `W0` đã đóng sẵn **`48.5%`** khoảng trống `W2 → oracle` (`R = 0.9887`), còn việc chọn tham lam trên `train` đóng góp thêm **`+23.3` điểm phần trăm** để đưa lên **`71.8%`** (`R = 0.9837`), nằm dưới hẳn phân vị `5%` của nhóm ngẫu nhiên ở mọi `k ≥ 2`. Như vậy hơn hai phần ba lợi ích (`48.5 / 71.8 ≈ 67.5%`) đến từ cơ chế chạy nhiều cấu hình ("đo"), và khoảng một phần ba (`32.5%`) đến từ việc chọn đúng tập bổ trợ trên `train`.
+- **Slide cần mở:** Slide 12, Backup Slide 14.
+- **Số liệu hỗ trợ và nguồn:** `test` (`n = 200`): `W2 = 0.998925`, `oracle = 0.977755`, `random k = 10` `0.988656` (`48.5%`), `greedy k = 10` `0.983733` (`71.8%`, chênh `+23.3` điểm %, dải 5–95% ngẫu nhiên `[0.9860, 0.9927]`) (`experiments/results/pa1-portfolio-checks.md`, `pa1-portfolio-checks.csv`).
+
+### 16. Em đã biết khoảng trống tới oracle trên `test` trước khi nghĩ ra danh mục đúng không?
+
+- **Cách giám khảo có thể hỏi:** "Trong `LOG.md` ngày 14/12 em đã ghi `W2 = 0.9989` và `W1-grid = 0.978` trên `test` trước khi đăng ký nhánh danh mục ngày 15/12; như vậy em đã thấy khoảng trống trên `test` trước khi nghĩ ra danh mục đúng không?"
+- **Trả lời gợi ý:** Em thừa nhận thẳng là đúng: trong đợt chạy đánh giá nền ngày 14/12, con số tổng hợp `W2` và `W1-grid` trên `test` đã được ghi trong `LOG.md`, dù tín hiệu khoảng trống lớn đã thấy rõ ngay trên `val` (`0.9973` vs `0.9741`). Để giữ trung thực tuyệt đối với mốc thời gian đó, em không bao giờ gọi danh mục `k = 10` là kết quả xác nhận chốt trước mà luôn gắn nhãn **"phát hiện thăm dò sau Cổng 1"**. Đồng thời, quá trình chọn 10 bộ tham số và bộ chọn `kNN` được cách ly hoàn toàn trên `train`/`val` (không đọc hàng `test` từ `matrix.npz`), khóa cứng trước khi chạy đúng 1 lần trên `test`, và kết quả cùng chiều tiếp tục lặp lại ngoài miền trên `73` bài CVRPLIB A, B, P (`3.00%` vs `4.58%`).
+- **Slide cần mở:** Slide 10, Slide 12, Backup Slide 14, Backup Slide 17.
+- **Số liệu hỗ trợ và nguồn:** `docs/research/LOG.md` (mục `2026-12-14` ghi nền `W2`/`W1-grid`, mục `2026-12-15` đăng ký nhánh thăm dò và cách ly hàng `test`); `experiments/results/pa1-abp-portfolio.md`.
+
 ## Phần 3: Những câu không nên nói
 
 - **Tránh nói:** "Học điểm cạnh không giúp ích gì cho Clarke–Wright." — **Lý do & cách sửa:** Mới thử 1 họ mô hình (`HistGradientBoostingClassifier`), 14 đặc trưng, 2 công thức ghép điểm, không local search và 1 phân phối sinh. Hãy nói: *"Cấu hình W4 hiện tại không tốt hơn W2 trên 200 bài test sinh."*
 - **Tránh nói:** "W4 kém hơn W2" (hoặc "W4 hơn W2"). — **Lý do & cách sửa:** W4 chắc chắn không đạt mục tiêu hơn W2 (`+0.104%`, ngưỡng `-0.5%` ngoài CI 95%), nhưng kiểm định dấu hai phía trên `88/107` cặp không hòa cho `p = 0.197`, chưa đủ kết luận kém hơn có ý nghĩa thống kê. Hãy nói: *"W4 không tốt hơn W2."*
-- **Tránh nói:** "Danh mục `k = 10` là phương pháp đề xuất mới đã được xác nhận cho CVRPLIB." — **Lý do & cách sửa:** Đây là phát hiện thăm dò sau Cổng 1 (ngoài giao thức gốc), ý tưởng savings tham số hóa/chạy nhiều cấu hình đã có trong tài liệu (Paessens 1988, Battarra 2008), và số liệu trên A, B, P chỉ mang tính mô tả ngoài miền. Hãy nói: *"Phát hiện thăm dò sau Cổng 1: một baseline rẻ mà các cách học cho CW nên đặt làm mốc so sánh."*
+- **Tránh nói:** "Danh mục `k = 10` là phương pháp đề xuất mới đã được xác nhận cho CVRPLIB." — **Lý do & cách sửa:** Đây là phát hiện thăm dò sau Cổng 1 (ngoài giao thức gốc), ý tưởng savings tham số hóa và chạy CW nhiều lượt đã có trong tài liệu (Altınel & Öncan 2005; Juan et al. 2011), và số liệu trên A, B, P chỉ mang tính mô tả ngoài miền. Hãy nói: *"Phát hiện thăm dò sau Cổng 1: một baseline rẻ mà các cách học cho CW nên đặt làm mốc so sánh."*
 - **Tránh nói:** "W4 chậm hơn danh mục 5 lần (`8.56 ms` vs `1.56 ms`) nên thua về tốc độ thuật toán." — **Lý do & cách sửa:** So sánh khác ngôn ngữ: `8.56 ms` của W4 gồm `8.38 ms` phụ phí Python (trích đặc trưng, suy luận, ghi CSV), trong khi danh mục chạy thuần C++. Kết luận cũng không cần đến tốc độ vì W4 đã không hơn W2 về chất lượng.
 - **Tránh nói:** "Gap của danh mục là `3.49%` (hay oracle `2.85%`) so với nghiệm tối ưu." — **Lý do & cách sửa:** Mốc tham chiếu trên bộ sinh là PyVRP chạy 3 seed ngắn (`2 + 0.05n` s/seed), không phải nghiệm tối ưu đã chứng minh. Hãy luôn nói: *"Gap so với PyVRP 3 seed ngắn — là cận dưới của gap so với tối ưu."*
 - **Tránh nói:** "Còn `28%` khoảng trống tới oracle để mô hình học tiếp" hoặc "Kết quả giữ nguyên sau 2-opt và đúng cho mọi `n < 100`." — **Lý do & cách sửa:** Lưới `W1-grid` chạy được thật (`671 ms`), phần `28%` còn lại chủ yếu là dao động gồ ghề khó đoán (sai `±0.1` đã mất phần lớn lợi ích), và thực nghiệm chưa có local search (`2-opt`) cũng như mới chạy ở quy mô thu nhỏ `500/100/200`.
