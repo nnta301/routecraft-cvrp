@@ -63,10 +63,10 @@
 }
 
 \title{Học điểm ghép cho Clarke--Wright trong CVRP: kết quả âm và một baseline rẻ}
-\subtitle{Báo cáo PA1 quy mô thu nhỏ}
-\author{Nguyễn Ngọc Tuấn Anh}
-\institute{Đại học Bách khoa Hà Nội \quad$\cdot$\quad 12/2026}
-\date{12/2026}
+\subtitle{Báo cáo Project 1 --- Phương án 1 (PA1) quy mô thu nhỏ}
+\author{Nguyễn Ngọc Tuấn Anh \quad$\cdot$\quad GVHD: TS. Trần Nhật Hoá}
+\institute{Đại học Bách khoa Hà Nội \quad$\cdot$\quad 01/2027}
+\date{01/2027}
 
 \begin{document}
 
@@ -100,7 +100,7 @@
       \end{enumerate}
 
       \vspace{1mm}
-      \begin{block}{Trọng tâm của PA1}
+      \begin{block}{Trọng tâm của Phương án 1 (PA1)}
         \scriptsize
         CW chấp nhận tham lam, \textbf{không hoàn tác}: chỉ thay \textbf{thứ tự duyệt cặp} là đủ đổi toàn bộ nghiệm cuối.
       \end{block}
@@ -198,12 +198,12 @@
 % SLIDE 4: Giao thức chốt trước và phần thu nhỏ
 % =====================================================================
 \begin{frame}{Giao thức chốt trước và phạm vi thu nhỏ của Sprint 3}
-  \vspace{-3mm}
+  \vspace{-3.5mm}
   \footnotesize
-  Giao thức được chốt trước khi chạy thực nghiệm (26/11/2026). Để kịp báo cáo môn, Sprint 3 chạy trọn chuỗi ở \hl{quy mô thu nhỏ} --- nêu rõ ngay từ đầu để giới hạn diễn giải.
+  Giao thức chốt trước khi chạy thực nghiệm (26/11/2026); Sprint 3 chạy trọn chuỗi ở \hl{quy mô thu nhỏ} --- nêu rõ ngay từ đầu để giới hạn diễn giải.
 
-  \vspace{1mm}
-  \renewcommand{\arraystretch}{1.12}
+  \vspace{0.8mm}
+  \renewcommand{\arraystretch}{1.05}
   \setlength{\tabcolsep}{4pt}
   \scriptsize
   \begin{tabular}{@{}R{2.7cm} R{5.5cm} R{5.7cm}@{}}
@@ -218,22 +218,23 @@
     \bottomrule
   \end{tabular}
 
-  \vspace{1.5mm}
+  \vspace{0.8mm}
+  {\setbeamerfont{block title}{size=\footnotesize}%
   \begin{columns}[T]
-    \begin{column}{0.48\textwidth}
+    \begin{column}{0.47\textwidth}
       \begin{block}{Cổng dừng 1 (trên \texttt{val}, $n = 100$)}
         \scriptsize
-        Nếu trung vị cải thiện của \textbf{W4 so với W2} dưới \textbf{0.3\%} $\Rightarrow$ khóa mô hình và báo cáo kết quả âm. (Vòng thử đặc trưng bổ sung cho phép sau Cổng 1 \textbf{không sử dụng}.)
+        TV cải thiện \textbf{W4 vs W2} $< \mathbf{0.3\%}$ $\Rightarrow$ khóa mô hình, dừng ở kết quả âm (không dùng vòng thử đặc trưng).
       \end{block}
     \end{column}
-    \begin{column}{0.49\textwidth}
+    \begin{column}{0.50\textwidth}
       \begin{block}{Tiêu chí thành công chốt trước}
         \scriptsize
-        \textbf{Tiêu chí 1 (chính):} TV $\Delta \le -0.5\%$, Holm $p < 0.05$ (1 phía), thắng $\ge 60\%$ cặp không hòa.\\
-        \textbf{Tiêu chí 2 (thực tế):} cùng ngân sách thời gian, TV $\Delta(\text{W4 vs W1-grid}) \le +0.2\%$; vượt ngưỡng $\Rightarrow$ $n < 100$ chạy lưới là đủ.
+        \textbf{Tiêu chí 1 (A$\cup$B$\cup$P, nhất quán \texttt{test}):} TV $\Delta \le -0.5\%$, Holm $p < 0.05$ (1 phía), thắng $\ge 60\%$ không hòa.\\
+        \textbf{Tiêu chí 2 (thực tế):} cùng ngân sách, TV $\Delta(\text{W4 vs W1-grid}) \le +0.2\%$ (vượt $\Rightarrow$ chạy lưới là đủ).
       \end{block}
     \end{column}
-  \end{columns}
+  \end{columns}}
 \end{frame}
 
 % =====================================================================
@@ -405,10 +406,10 @@
 \end{frame}
 
 % =====================================================================
-% SLIDE 8: Chẩn đoán — Ngưỡng precision@(n-m)
+% SLIDE 8: Chẩn đoán — Độ nhạy đuôi và precision chưa đủ
 % =====================================================================
-\begin{frame}{Chẩn đoán (2/3): ngưỡng precision@(n -- m) cần $\approx 0.9$, $p$ chỉ đạt 0.58}
-  \vspace{-3mm}
+\begin{frame}{Chẩn đoán (2/3): độ nhạy đuôi của CW và vì sao precision chưa đủ}
+  \vspace{-3.5mm}
   \begin{columns}[T]
     \begin{column}{0.60\textwidth}
       \centering
@@ -417,18 +418,19 @@
     \begin{column}{0.38\textwidth}
       \scriptsize
       \hl{Vì sao \texttt{p\_only} kém W0 +15.8\%?}\\
-      CW tham lam một lượt không sửa được vài phép ghép sai đầu danh sách (\textbf{M4}):
-      \begin{itemize}\setlength{\itemsep}{1pt}
-        \item \texttt{freq} ($\sigma = 0$): prec \textbf{0.946}, $D/D_{W0} = \mathbf{0.960}$.
-        \item Nhiễu $\sigma = 0.2$: prec vẫn \textbf{0.900} (AUC \textbf{0.990}), nhưng $D/D_{W0}$ đã vọt lên \textbf{1.027} (tệ hơn W0!).
-        \item Nhiễu $\sigma = 0.3$: prec 0.737 $\Rightarrow$ $D/D_{W0} = 1.410$.
-        \item \texttt{p\_only}: prec chỉ \textbf{0.581} (dù gấp $2.1\times$ W0 là 0.274) $\Rightarrow$ $D/D_{W0} = \mathbf{1.158}$ (+1.11 tuyến).
+      CW tham lam 1 lượt nhạy với đuôi lỗi ghép sớm (\textbf{M4}):
+      \begin{itemize}\setlength{\itemsep}{0.5pt}
+        \item \texttt{freq} ($\sigma=0$): prec TB \textbf{0.946} (TV 1.000), $D/D_{W0} = \mathbf{0.960}$.
+        \item $\sigma=0.2$ (AUC \textbf{0.990}): cả prec (\textbf{TV 0.950}, \textbf{TB 0.900}) lẫn $D/D_{W0}$ (\textbf{TV 0.981}, \textbf{TB 1.027}) đều lệch đuôi xấu.
+        \item $\sigma=0.3$: prec TV 0.767 / TB 0.737 $\Rightarrow$ vỡ mạnh (TV 1.393, TB 1.410).
+        \item \texttt{p\_only}: prec \textbf{0.581} ($2.1\times$ W0 là 0.274) nhưng vẫn kém W0 ($D/D_{W0}=\mathbf{1.158}$, +1.11 tuyến).
       \end{itemize}
-      \vspace{0.5mm}
+      \vspace{0.2mm}
+      {\setbeamerfont{block title}{size=\footnotesize}%
       \begin{block}{Bài học (M3 \& M4)}
         \scriptsize
-        Thay đuôi $p < 0.8$ bằng $s_0$ (\texttt{two\_phase\_0.8}) cắt \textbf{88\%} thiệt hại ($1.158 \to 1.019$). \texttt{w4\_best} buộc co trọng số $p$ về nhiễu nhẹ quanh $s_0$. \textit{(Ngưỡng $\approx 0.9$ là chỉ dấu: nhiễu Gaussian khác lỗi có cấu trúc.)}
-      \end{block}
+        Thay đuôi $p<0.8$ bằng $s_0$ (\texttt{two\_phase\_0.8}) cắt \textbf{88\%} thiệt hại ($1.158\to 1.019$). Giữa các họ điểm, \textbf{precision không đủ} (W0 0.274 thắng xa \texttt{p\_only} 0.581): loại lỗi và savings mất đi quyết định $D$.
+      \end{block}}
     \end{column}
   \end{columns}
 \end{frame}
@@ -475,7 +477,7 @@
   {\setbeamerfont{block title}{size=\footnotesize}%
   \begin{alertblock}{Ranh giới giao thức (từ slide này đến slide 12)}
     \scriptsize
-    Đây là \textbf{phân tích thăm dò sau Cổng 1}, nằm ngoài giao thức gốc. Mọi cấu hình đều đăng ký trước trong \texttt{LOG.md}, chọn và khóa hoàn toàn trên \texttt{train}/\texttt{val}, rồi đánh giá \textbf{đúng một lần} trên \texttt{test}.
+    Đây là \textbf{phân tích thăm dò sau Cổng 1}, nằm ngoài giao thức gốc. Mọi cấu hình thăm dò đều đăng ký trong \texttt{LOG.md} (15/12), chọn và khóa trên \texttt{train}/\texttt{val}, rồi chạy \textbf{đúng một lần} trên \texttt{test} (kết quả nền W2 và oracle trên \texttt{test} đã ghi ngày 14/12).
   \end{alertblock}}
 
   \vspace{0.8mm}
@@ -531,10 +533,10 @@
 % SLIDE 12: Danh mục trên test và đối chứng
 % =====================================================================
 \begin{frame}{Danh mục trên \texttt{test} (thăm dò): $k = 10$ đóng 72\% khoảng trống trong 1.6 ms}
-  \vspace{-3mm}
+  \vspace{-3.5mm}
   \begin{columns}[T]
     \begin{column}{0.53\textwidth}
-      \renewcommand{\arraystretch}{1.06}
+      \renewcommand{\arraystretch}{1.02}
       \setlength{\tabcolsep}{2.5pt}
       \scriptsize
       \begin{tabular}{@{}l r r r c r@{}}
@@ -550,12 +552,12 @@
         \bottomrule
       \end{tabular}
 
-      \vspace{1mm}
+      \vspace{0.7mm}
       \scriptsize
-      \begin{itemize}\setlength{\itemsep}{1.5pt}
-        \item \hl{\texttt{k=10} vs W2:} Holm $p = \mathbf{2.3\text{e-}26}$, đóng \textbf{71.8\%} khoảng trống \texttt{W2 $\to$ oracle} (rẻ hơn lưới $\approx 430\times$), dẫn đầu ở 9/9 nhóm $n$, kho, khách.
-        \item \hl{Hơn chọn ngẫu nhiên:} với mọi $k \ge 2$, nằm \textbf{dưới phân vị 5\%} của 200 tập ngẫu nhiên chứa W0 ($k=10$: 0.9837 vs 0.9887 $[0.9860, 0.9927]$).
-        \item \hl{Ngang ngân sách W4 (mô tả):} ở $k = 56$ ($\approx 8.54$ ms vs W4 8.56 ms), $R = \mathbf{0.9799}$, TV $\Delta$ vs W4 \textbf{$-1.48\%$} $[-1.67, -1.23]\%$, \textbf{177/3/20} (ngẫu nhiên: 0.9823, $-1.25\%$).
+      \begin{itemize}\setlength{\itemsep}{0.9pt}
+        \item \hl{\texttt{k=10} vs W2:} Holm $p = \mathbf{2.3\text{e-}26}$, đóng \textbf{71.8\%} khoảng trống \texttt{W2$\to$orc} (rẻ hơn lưới $\approx 430\times$), dẫn đầu 9/9 nhóm $n$, kho, khách.
+        \item \hl{Tách chạy nhiều lần vs chọn bộ (mô tả):} 10 bộ ngẫu nhiên chứa W0 đóng sẵn \textbf{48.5\%} ($R=0.9887$); chọn tham lam cộng thêm \textbf{+23.3 điểm \%} lên \textbf{71.8\%} ($0.9837$, dưới phân vị 5\% của 200 tập ở mọi $k \ge 2$).
+        \item \hl{Ngang ngân sách W4 (mô tả):} $k=56$ ($\approx 8.54$ vs 8.56 ms), $R=\mathbf{0.9799}$, TV $\Delta$ vs W4 \textbf{$-1.48\%$} $[-1.67, -1.23]\%$, \textbf{177/3/20} (ngẫu nhiên: 0.9823, $-1.25\%$).
       \end{itemize}
     \end{column}
     \begin{column}{0.45\textwidth}
@@ -578,45 +580,45 @@
 % SLIDE 13: Kết luận — Được nói, không được nói, liên hệ tài liệu & bước tiếp
 % =====================================================================
 \begin{frame}{Kết luận: phạm vi tuyên bố, liên hệ tài liệu và bước tiếp theo}
-  \vspace{-3.5mm}
+  \vspace{-3.8mm}
   {\setbeamerfont{block title}{size=\footnotesize}%
   \begin{columns}[T]
     \begin{column}{0.49\textwidth}
       \begin{block}{Được khẳng định (kết quả âm đứng trước)}
         \scriptsize
-        \begin{enumerate}\setlength{\itemsep}{0.5pt}
+        \begin{enumerate}\setlength{\itemsep}{0.3pt}
           \item \textbf{Kết quả âm chốt trước:} trên 200 bài \texttt{test} ($n=20\text{--}99$), W4 \textbf{không hơn W2} (Cổng 1 FAIL; $-0.5\%$ ngoài CI 95\%).
-          \item \textbf{Chẩn đoán:} với CW 1 lượt, thứ hạng đầu danh sách ($\mathrm{prec}@(n-m) \approx 0.9+$) quan trọng hơn AUC (0.977 vs 10-NN 0.891).
-          \item \textbf{Phát hiện thăm dò:} tune theo instance khó đoán từ đặc trưng; danh mục $k = 10$ (1.56 ms) đóng 72\% khoảng trống --- \textbf{baseline rẻ} mọi cách học cho CW nên so.
+          \item \textbf{Chẩn đoán:} ở $\sigma=0.2$, prec (TV 0.950/TB 0.900) và $D/D_{W0}$ (TV 0.981/TB 1.027) đều lệch đuôi xấu; giữa các họ điểm, precision không đủ (W0 0.274 thắng \texttt{p\_only} 0.581); AUC tụt $0.977\to 0.891$ trên 10-NN.
+          \item \textbf{Thăm dò:} danh mục $k=10$ (1.56 ms) đóng 72\% khoảng trống --- \textbf{baseline rẻ} mọi cách học cho CW nên so.
         \end{enumerate}
       \end{block}
 
-      \vspace{0.4mm}
+      \vspace{0.3mm}
       {\scriptsize \hl{Liên hệ tài liệu:}
-      \begin{itemize}\setlength{\itemsep}{0.5pt}
-        \item \textbf{Legrand et al. (2021):} không mâu thuẫn (họ so W0, có 2-opt, SubLists); bổ sung so sánh với savings đã tune.
+      \begin{itemize}\setlength{\itemsep}{0.3pt}
+        \item \textbf{Legrand et al. (2021):} không mâu thuẫn (so W0, có 2-opt, SubLists); bổ sung so với savings đã tune.
         \item \textbf{Hamada \& Kashima (2026):} lệch AUC--$D$ khớp động cơ tối ưu thẳng CW (chưa thử RL).
-        \item Savings $(\lambda,\mu,\nu)$ đã có (Paessens 1988; Battarra 2008): không tuyên bố mới về danh mục.
+        \item Savings $(\lambda,\mu,\nu)$ \& CW nhiều lượt đã có (Altınel \& Öncan 2005; Juan et al. 2011): không nhận mới về danh mục.
       \end{itemize}\par}
     \end{column}
     \begin{column}{0.48\textwidth}
       \begin{alertblock}{KHÔNG khẳng định}
         \scriptsize
-        \begin{itemize}\setlength{\itemsep}{0.5pt}
-          \item Không nói ``học điểm cạnh vô ích cho CW'' (chỉ thử HGB, 14 đặc trưng, 2 cách ghép, 1 phân phối).
+        \begin{itemize}\setlength{\itemsep}{0.1pt}
+          \item Không nói ``học điểm cạnh vô ích'' (chỉ thử HGB, 14 đặc trưng, 2 cách ghép, 1 phân phối).
           \item Không lấy tốc độ W4 Python (8.56 ms) vs danh mục C++ (1.56 ms) làm chứng cứ thuật toán.
           \item Không gọi danh mục là ``phương pháp mới đã xác nhận'' (thăm dò sau Cổng 1; A/B/P chỉ mô tả).
-          \item Không nói gap 2.85\%/3.49\% so với tối ưu (PyVRP ngắn), hay kết quả giữ nguyên sau 2-opt.
+          \item Không nói gap 2.85\%/3.49\% so với tối ưu (PyVRP ngắn), hay giữ nguyên sau 2-opt.
         \end{itemize}
       \end{alertblock}
 
-      \vspace{0.4mm}
+      \vspace{0.1mm}
       \begin{block}{Bước tiếp theo}
         \scriptsize
-        \begin{enumerate}\setlength{\itemsep}{0.5pt}
-          \item Thử sau \textbf{local search (2-opt / relocate)} xem chênh lệch dựng nghiệm còn giữ không.
+        \begin{enumerate}\setlength{\itemsep}{0.1pt}
+          \item Thêm \textbf{local search (2-opt / relocate)} kiểm tra độ bền chênh lệch dựng nghiệm.
           \item Dữ liệu đầy đủ ($\sim$2,000/300/500), nhãn mạnh hơn, kiểm định chuẩn trên \textbf{A $\cup$ B $\cup$ P}.
-          \item Nếu học tiếp cho CW: tối ưu trực tiếp thứ hạng đầu hoặc $D$, so với \textbf{danh mục $k=10$}.
+          \item Nếu học tiếp cho CW: tối ưu trực tiếp $D$ (gắn với savings), so với \textbf{danh mục $k=10$}.
         \end{enumerate}
       \end{block}
     \end{column}
@@ -643,13 +645,13 @@
     Quy mô thu nhỏ \& chưa có A/B/P cho W4 &
       500/100/200 đủ thấy hiệu ứng lớn của danh mục và loại trừ ngưỡng $-0.5\%$ của W4 (CI $[-0.038, +0.232]\%$). Cổng 1 không đạt $\Rightarrow$ dừng đúng giao thức; không tuyên bố về A/B/P cho W4. \\
     Trượt Cổng 1 mới tìm cái thắng? &
-      Mọi thử nghiệm sau Cổng 1 đều đăng ký trước trong \texttt{LOG.md} với quy tắc khóa trên \texttt{train}/\texttt{val}; \texttt{test} chạy 1 lần; Holm trên toàn nhóm vs W2. Vòng thử đặc trưng sau Cổng 1 không dùng. \\
+      Cấu hình thăm dò đăng ký trong \texttt{LOG.md} (15/12), khóa trên \texttt{train}/\texttt{val}; W4 và từng cấu hình thăm dò chạy 1 lần trên \texttt{test} (nền W2/oracle trên \texttt{test} đã ghi 14/12); Holm trên toàn nhóm vs W2. Không dùng vòng thử đặc trưng sau Cổng 1. \\
     Nhãn PyVRP 3 seed ngắn quá yếu? &
       Nhãn không phải nút thắt: \texttt{freq} đạt prec 0.946 và $D/D_{W0} = 0.960$ (vs $p$ chỉ 0.581). Mọi kết luận dùng tỉ số tương đối ($D/D_{W0}$, $\Delta$ vs W2); gap là cận dưới của gap thật. \\
     Mô hình / đặc trưng khác? &
-      Chưa trả lời được. Chỉ đặt thanh chắn định lượng: sắp thuần theo điểm cần $\mathrm{prec}@(n-m) \approx 0.9+$. \\
+      Chưa trả lời được. Chẩn đoán cho thấy ở $\sigma=0.2$, cả prec (TV 0.950, TB 0.900) lẫn $D/D_{W0}$ (TV 0.981, TB 1.027) đều lệch đuôi xấu; giữa các họ điểm, precision không đủ (W0 0.274 thắng xa \texttt{p\_only} 0.581): loại lỗi và savings mất đi quyết định $D$. \\
     Danh mục chỉ chạy nhiều lần? &
-      Tốn $k\times$ lượt CW, nhưng vượt phân vị 5\% của 200 tập ngẫu nhiên cùng cỡ ở mọi $k \ge 2$ $\implies$ chọn bộ có ích thật. Rẻ hơn lưới $\approx 430\times$ mà giữ 72\% lợi ích. \\
+      Tốn $k\times$ lượt CW: 10 bộ ngẫu nhiên đóng \textbf{48.5\%} khoảng trống, chọn tham lam cộng thêm \textbf{+23.3 điểm \%} lên \textbf{71.8\%} (dưới phân vị 5\% của 200 tập ngẫu nhiên ở mọi $k \ge 2$). Rẻ hơn lưới $\approx 430\times$. \\
     Không có local search (2-opt) &
       Chưa biết chênh lệch dựng nghiệm có co lại sau 2-opt không; đây là ưu tiên bước tiếp theo. \\
     Sai khác 1-ULP (3/2,000 lượt) &

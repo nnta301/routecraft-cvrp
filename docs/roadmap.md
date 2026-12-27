@@ -12,9 +12,13 @@ Clarke–Wright với điểm học được, phương án PA1 (đánh giá có 
 
 Hạ tầng thực nghiệm: ma trận khoảng cách dùng chung, dữ liệu CVRPLIB A, B, P kèm BKS, script chạy benchmark, giao thức thực nghiệm, Clarke–Wright nhận hàm điểm thay thế được (W0, W1, W1-grid) và kết quả baseline: gap trung bình NN 38,05%, W0 5,42%, W1-grid 2,00% trên 73 instance. Chi tiết: [Sprint 2](sprints/sprint-02.md).
 
+## Sprint 3 (đã đóng)
+
+Bản thu nhỏ của PA1 cho báo cáo Project 1: bộ sinh instance kiểu X ($500/100/200$), gán nhãn cạnh bằng PyVRP (3 seed ngắn), huấn luyện mô hình cạnh (`W4`), tune toàn cục (`W2`), kiểm tra Cổng dừng 1 (kết quả âm), chẩn đoán định lượng, thăm dò danh mục tĩnh (`k = 10`) và bộ chọn `kNN`, hoàn thiện báo cáo LaTeX và bộ slide bảo vệ. Chi tiết: [sprint-03.md](sprints/sprint-03.md).
+
 ## Tiếp theo
 
-Sprint 3: bộ sinh instance kiểu X, gán nhãn cạnh bằng lời giải PyVRP, huấn luyện mô hình (W4), tune trực tiếp (W2), SubLists; cổng dừng sau tuần 6 của PA1. Sprint 3 là bản chạy thu nhỏ cho báo cáo môn học, xem [sprint-03.md](sprints/sprint-03.md). Sau PA1: Clarke–Wright ngẫu nhiên hóa theo điểm học (PA2), rồi time window và local search ở Project 2.
+Ưu tiên đánh giá ảnh hưởng của pha cải thiện cục bộ (`2-opt`, `relocate`, `swap`) sau bước dựng nghiệm Clarke–Wright (Sprint 4), sau đó mở rộng quy mô dữ liệu/kiểm định trên A $\cup$ B $\cup$ P và cân nhắc Clarke–Wright ngẫu nhiên hóa theo điểm học (PA2) cùng time window ở Project 2.
 
 ## Sau đó
 

@@ -24,7 +24,7 @@
 \setmonofont{Consolas}[Scale=0.86]
 
 % --- Đường dẫn hình có sẵn (không sao chép tệp PNG) ---
-\graphicspath{{../../../../experiments/results/figures/}}
+\graphicspath{{../../../../experiments/results/figures/}{../../slides/pa1/figs/}}
 
 % --- Bảng màu nhất quán với bộ slide PA1 ---
 \definecolor{hustprimary}{HTML}{0B4F8A}
@@ -61,7 +61,7 @@
 
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\footnotesize\sffamily\color{muted} Học điểm ghép cho Clarke--Wright trong CVRP (Báo cáo PA1)}
+\fancyhead[L]{\footnotesize\sffamily\color{muted} Học điểm ghép cho Clarke--Wright trong CVRP (Báo cáo Project 1 --- PA1)}
 \fancyhead[R]{\footnotesize\sffamily\color{muted} Nguyễn Ngọc Tuấn Anh}
 \fancyfoot[C]{\footnotesize\sffamily\thepage}
 \renewcommand{\headrulewidth}{0.4pt}
@@ -113,16 +113,21 @@
 \begin{document}
 \thispagestyle{plain}
 
-% --- Trang tiêu đề gọn kiểu báo cáo kỹ thuật ---
+% --- Trang tiêu đề báo cáo Project 1 (HUST) ---
 \begin{center}
+  {\small\sffamily\bfseries\color{muted}
+    ĐẠI HỌC BÁCH KHOA HÀ NỘI --- TRƯỜNG CÔNG NGHỆ THÔNG TIN VÀ TRUYỀN THÔNG\par}
+  \vspace{8pt}
   {\LARGE\bfseries\sffamily\color{hustprimary}
     Học điểm ghép cho Clarke--Wright trong CVRP:\\[3pt]
     kết quả âm và một baseline rẻ\par}
   \vspace{6pt}
-  {\large\sffamily\color{muted} Báo cáo PA1 quy mô thu nhỏ\par}
+  {\large\sffamily\color{muted} Báo cáo Project 1 --- Phương án 1 (PA1) quy mô thu nhỏ\par}
   \vspace{10pt}
-  {\normalsize\textbf{Nguyễn Ngọc Tuấn Anh}\\[2pt]
-   Đại học Bách khoa Hà Nội \quad$\cdot$\quad 12/2026\par}
+  {\normalsize
+    \textbf{Sinh viên thực hiện:} Nguyễn Ngọc Tuấn Anh \quad$\cdot$\quad
+    \textbf{Giảng viên hướng dẫn:} TS. Trần Nhật Hoá\\[3pt]
+    Hà Nội, 01/2027\par}
 \end{center}
 \vspace{4pt}
 \hrule height 0.8pt
@@ -133,11 +138,11 @@
 % =====================================================================
 \begin{abstract}
 \noindent
-Thuật toán Clarke--Wright (CW) song song dựng nghiệm cho bài toán định tuyến xe có ràng buộc sức chứa (CVRP) bằng một lượt duyệt tham lam theo thứ tự điểm ghép. Đề tài kiểm định một câu hỏi chốt trước: liệu thay thế hoặc bổ sung savings cổ điển bằng xác suất cạnh $p(i,j)$ học từ mô hình gradient boosting nông (\texttt{W4}) có rút ngắn tổng quãng đường so với savings ba tham số đã tinh chỉnh toàn cục (\texttt{W2}) hay không. Thực nghiệm được triển khai ở quy mô thu nhỏ trên 800 bài toán sinh kiểu X ($500$ huấn luyện, $100$ kiểm định \texttt{val}, $200$ kiểm tra \texttt{test}; $n \in [20, 99]$ khách hàng), dùng lời giải 3 seed ngắn của PyVRP làm nhãn và mốc tham chiếu, không áp dụng local search và chưa chạy \texttt{W4} trên tập chuẩn CVRPLIB A/B/P.
+Thuật toán Clarke--Wright (CW) song song dựng nghiệm cho bài toán định tuyến xe có ràng buộc sức chứa (CVRP) bằng một lượt duyệt tham lam theo thứ tự điểm ghép. Trong phạm vi Phương án 1 (viết tắt là \textbf{PA1} --- học điểm ghép cho Clarke--Wright), đề tài kiểm định một câu hỏi chốt trước: liệu thay thế hoặc bổ sung savings cổ điển bằng xác suất cạnh $p(i,j)$ học từ mô hình gradient boosting nông (\texttt{W4}) có rút ngắn tổng quãng đường so với savings ba tham số đã tinh chỉnh toàn cục (\texttt{W2}) hay không. Thực nghiệm được triển khai ở quy mô thu nhỏ trên 800 bài toán sinh kiểu X ($500$ huấn luyện, $100$ kiểm định \texttt{val}, $200$ kiểm tra \texttt{test}; $n \in [20, 99]$ khách hàng), dùng lời giải 3 seed ngắn của PyVRP làm nhãn và mốc tham chiếu, không áp dụng local search và chưa chạy \texttt{W4} trên tập chuẩn CVRPLIB A/B/P.
 
-Kết quả chốt trước là \textbf{kết quả âm}: dù bộ phân loại cạnh $p(i,j)$ đạt AUC gộp $0.977$ ($0.9768$) trên \texttt{val}, \texttt{W4} không đạt Cổng dừng 1 trên \texttt{val} (trung vị cải thiện so với \texttt{W2} là $0.000\%$ dưới ngưỡng $0.3\%$, thắng/hòa/thua $48/6/46$, Holm $p = 0.776$). Khi khóa mô hình và đánh giá đúng một lần trên \texttt{test}, \texttt{W4} không tốt hơn \texttt{W2} (trung vị $\Delta = +0.104\%$, CI 95\% $[-0.038\%, +0.232\%]$, loại trừ ngưỡng mục tiêu $-0.5\%$; thắng/hòa/thua $88/5/107$, Holm $p = 1.000$). Chẩn đoán trên \texttt{val} loại trừ lỗi đường ống (bổ đề \texttt{best\_edges} khớp $100/100$ bài toán) và chỉ ra nguyên nhân: với CW một lượt không hoàn tác, thứ hạng đúng ở đầu danh sách mới quyết định chất lượng nghiệm (sắp thuần theo điểm cần $\mathrm{precision}@(n - m) \approx 0.9$ trở lên mới hơn \texttt{W0}, trong khi $p$ chỉ đạt $0.581$), còn AUC gộp bị thổi phồng bởi các cặp xa dễ loại (AUC trên 10 láng giềng gần nhất tụt còn $0.891$) và các dương tính giả tập trung gần kho.
+Kết quả chốt trước là \textbf{kết quả âm}: dù bộ phân loại cạnh $p(i,j)$ đạt AUC gộp $0.977$ ($0.9768$) trên \texttt{val}, \texttt{W4} không đạt Cổng dừng 1 trên \texttt{val} (trung vị cải thiện so với \texttt{W2} là $0.000\%$ dưới ngưỡng $0.3\%$, thắng/hòa/thua $48/6/46$, Holm $p = 0.776$). Khi khóa mô hình và đánh giá đúng một lần trên \texttt{test}, \texttt{W4} không tốt hơn \texttt{W2} (trung vị $\Delta = +0.104\%$, CI 95\% $[-0.038\%, +0.232\%]$, loại trừ ngưỡng mục tiêu $-0.5\%$; thắng/hòa/thua $88/5/107$, Holm $p = 1.000$). Chẩn đoán trên \texttt{val} loại trừ lỗi đường ống (bổ đề \texttt{best\_edges} khớp $100/100$ bài toán) và chỉ ra nguyên nhân: với CW một lượt không hoàn tác, thứ hạng đúng ở đầu danh sách quan trọng hơn AUC gộp nhưng \emph{precision cao vẫn chưa đủ} (ở \texttt{freq\_sigma\_0.2}, cả $\mathrm{precision}@(n - m)$ với trung vị $0.950$ / trung bình $0.900$ lẫn $D/D_{W0}$ với trung vị $0.981$ / trung bình $1.027$ đều lệch đuôi về phía xấu; giữa các họ điểm khác nhau, bản thân \texttt{W0} chỉ có precision $0.274$ vẫn thắng xa \texttt{p\_only} ở $0.581$ vì loại lỗi và lượng savings bị mất cũng quyết định chất lượng), còn AUC gộp bị thổi phồng bởi các cặp xa dễ loại (AUC trên 10 láng giềng gần nhất tụt còn $0.891$) và các dương tính giả tập trung gần kho.
 
-Thăm dò sau Cổng 1 cho thấy bề mặt đáp ứng của CW theo bộ ba tham số $(\lambda, \mu, \nu)$ rất gồ ghề quanh cấu hình oracle (sai lệch $\pm 0.1$ chỉ thu hồi $14.8\%$ trên \texttt{val} và $16.3\%$ trên \texttt{test} khoảng trống \texttt{W2} $\to$ oracle). Do đó, bộ chọn cấu hình \texttt{top-1} theo đặc trưng bài toán chỉ ngang \texttt{W2} ($+0.006\%$ trên \texttt{test}), trong khi một \textbf{danh mục tĩnh} gồm $k = 10$ bộ tham số cố định chọn tham lam trên \texttt{train} đạt $D/D_{W0} = 0.9837$ trên \texttt{test} (trung vị $-0.807\%$ so với \texttt{W2}, $160/22/18$, Holm $p = 2.29\text{e-}26$), đóng $71.8\%$ khoảng trống tới oracle trong $1.562\text{ ms}$, vượt nhóm $200$ tập ngẫu nhiên cùng cỡ và vượt xa \texttt{W4} ở mốc ngang ngân sách $k = 56$ ($8.54\text{ ms}$). Danh mục nhỏ này là một phát hiện thăm dò đóng vai trò baseline rẻ mà mọi phương pháp học cho CW nên đối chiếu.
+Thăm dò sau Cổng 1 cho thấy bề mặt đáp ứng của CW theo bộ ba tham số $(\lambda, \mu, \nu)$ rất gồ ghề quanh cấu hình oracle (sai lệch $\pm 0.1$ chỉ thu hồi $14.8\%$ trên \texttt{val} và $16.3\%$ trên \texttt{test} khoảng trống \texttt{W2} $\to$ oracle). Do đó, bộ chọn cấu hình \texttt{top-1} theo đặc trưng bài toán chỉ ngang \texttt{W2} ($+0.006\%$ trên \texttt{test}), trong khi một \textbf{danh mục tĩnh} gồm $k = 10$ bộ tham số cố định chọn tham lam trên \texttt{train} đạt $D/D_{W0} = 0.9837$ trên \texttt{test} (trung vị $-0.807\%$ so với \texttt{W2}, $160/22/18$, Holm $p = 2.29\text{e-}26$), đóng $71.8\%$ khoảng trống tới oracle trong $1.562\text{ ms}$ (đối chứng mô tả: $200$ tập ngẫu nhiên cùng cỡ chứa \texttt{W0} đóng $48.5\%$, chọn tham lam cộng thêm $+23.3$ điểm phần trăm) và vượt xa \texttt{W4} ở mốc ngang ngân sách $k = 56$ ($8.54\text{ ms}$). Danh mục nhỏ này là một phát hiện thăm dò đóng vai trò baseline rẻ mà mọi phương pháp học cho CW nên đối chiếu.
 \end{abstract}
 
 \tableofcontents
@@ -156,7 +161,7 @@ Thuật toán savings của Clarke và Wright~\cite{clarke1964} (viết tắt l�
 Báo cáo này mở đầu bằng một nghịch lý thực nghiệm: bộ phân loại cạnh $p(i,j)$ huấn luyện bằng mô hình cây tăng cường nông (\texttt{HistGradientBoostingClassifier}) trên 14 đặc trưng không thứ nguyên đạt diện tích dưới đường cong ROC (AUC gộp) lên tới \textbf{$0.977$} ($0.9768$) trên tập kiểm định --- phân biệt cạnh thuộc nghiệm tham chiếu rất chính xác --- nhưng khi đưa vào thủ tục CW song song (\texttt{W4}), nó \textbf{không} rút ngắn quãng đường so với hàm savings ba tham số được tinh chỉnh toàn cục (\texttt{W2}).
 
 \paragraph{Câu hỏi chốt trước và giao thức.}
-Trước khi chạy thực nghiệm (chốt ngày 26/11/2026), đề tài đặt một câu hỏi trung tâm: trên bài toán CVRP cơ sở không giới hạn số xe và không hậu xử lý local search, liệu điểm cạnh học được (\texttt{W4}) có cho tổng quãng đường ngắn hơn savings ba tham số đã tinh chỉnh trên cùng tập huấn luyện (\texttt{W2}) hay không? Giao thức đặt Cổng dừng 1 trên tập kiểm định \texttt{val}: nếu trung vị cải thiện của \texttt{W4} so với \texttt{W2} thấp hơn $0.3\%$, mô hình phải được khóa và dừng ở kết quả âm. Trên tập kiểm tra, tiêu chí thành công chính đòi hỏi trung vị $\Delta \le -0.5\%$, kiểm định Wilcoxon một phía sau hiệu chỉnh Holm $p < 0.05$, và tỉ lệ thắng ít nhất $60\%$ trên các bài không hòa; tiêu chí thực tế (Tiêu chí 2) yêu cầu \texttt{W4} không kém việc duyệt lưới tham số trong cùng ngân sách thời gian quá $0.2\%$ ở trung vị.
+Trước khi chạy thực nghiệm (chốt ngày 26/11/2026), đề tài đặt một câu hỏi trung tâm: trên bài toán CVRP cơ sở không giới hạn số xe và không hậu xử lý local search, liệu điểm cạnh học được (\texttt{W4}) có cho tổng quãng đường ngắn hơn savings ba tham số đã tinh chỉnh trên cùng tập huấn luyện (\texttt{W2}) hay không? Giao thức đặt Cổng dừng 1 trên tập kiểm định \texttt{val}: nếu trung vị cải thiện của \texttt{W4} so với \texttt{W2} dưới $0.3\%$, khóa mô hình và dừng ở kết quả âm (không dùng vòng thử thêm đặc trưng cho phép). Trong giao thức gốc, Tiêu chí 1 (chính) đặt trên toàn bộ $73$ bài CVRPLIB A $\cup$ B $\cup$ P (và yêu cầu nhất quán trên tập \texttt{test} sinh theo Tiêu chí 3), đòi hỏi trung vị $\Delta \le -0.5\%$, kiểm định Wilcoxon một phía sau hiệu chỉnh Holm $p < 0.05$, và tỉ lệ thắng ít nhất $60\%$ trên các bài không hòa; Tiêu chí 2 (thực tế) yêu cầu \texttt{W4} không kém việc duyệt lưới tham số trong cùng ngân sách thời gian quá $0.2\%$ ở trung vị.
 
 \paragraph{Phạm vi thu nhỏ (nêu rõ ngay từ đầu).}
 Để hoàn tất trọn chuỗi thực nghiệm trong khung thời gian báo cáo môn học (Sprint 3), mọi kết quả trong báo cáo này được thực hiện ở \textbf{quy mô thu nhỏ}:
@@ -167,11 +172,11 @@ Trước khi chạy thực nghiệm (chốt ngày 26/11/2026), đề tài đặt
 \end{itemize}
 
 \paragraph{Thông điệp chính và đóng góp.}
-Thông điệp xuyên suốt báo cáo là: điểm cạnh học được phân biệt cạnh tốt rất giỏi theo AUC gộp nhưng không làm CW tốt hơn savings đã tinh chỉnh; chẩn đoán định lượng giải thích nguyên nhân nằm ở độ chính xác đầu danh sách và sự bất khả nghịch của bước ghép tham lam; thăm dò sau Cổng 1 cho thấy với một heuristic cực rẻ như CW, ``đo'' (chạy vài bộ tham số cố định rồi lấy nghiệm ngắn nhất) hiệu quả hơn hẳn ``đoán'' (dự đoán một bộ tham số từ đặc trưng bài toán).
+Thông điệp xuyên suốt báo cáo là: điểm cạnh học được phân biệt cạnh tốt rất giỏi theo AUC gộp nhưng không làm CW tốt hơn savings đã tinh chỉnh; chẩn đoán định lượng giải thích nguyên nhân nằm ở độ nhạy đuôi của bước ghép tham lam không hoàn tác và sự mất thông tin savings; thăm dò sau Cổng 1 cho thấy với một heuristic cực rẻ như CW, ``đo'' (chạy vài bộ tham số cố định rồi lấy nghiệm ngắn nhất) hiệu quả hơn hẳn ``đoán'' (dự đoán một bộ tham số từ đặc trưng bài toán).
 
 Chúng tôi không tuyên bố tính mới về công thức savings tham số, danh mục cấu hình hay bộ chọn cấu hình. Đóng góp khiêm tốn của báo cáo gồm hai điểm:
 \begin{enumerate}
-  \item Một \textbf{kết quả âm chốt trước} kèm chẩn đoán định lượng chặt chẽ (kiểm chứng bổ đề đường ống $100/100$, ngưỡng $\mathrm{precision}@(n - m)$, suy giảm AUC trên tập 10-NN và phân tích dương tính giả gần kho).
+  \item Một \textbf{kết quả âm chốt trước} kèm chẩn đoán định lượng chặt chẽ (kiểm chứng bổ đề đường ống $100/100$, độ nhạy đuôi theo $\mathrm{precision}@(n - m)$, suy giảm AUC trên tập 10-NN và phân tích dương tính giả gần kho).
   \item Một \textbf{phát hiện thăm dò sau Cổng 1} trên phân phối sinh kiểu X: phần lớn lợi ích của việc tinh chỉnh tham số CW theo từng bài toán rất khó dự đoán từ đặc trưng, nhưng có thể thu hồi phần lớn bằng một danh mục tĩnh nhỏ ($k = 10$ bộ tham số, $1.56\text{ ms}$) --- tạo thành một \textbf{baseline rẻ} mà các phương pháp học cho CW nên so sánh.
 \end{enumerate}
 
@@ -357,13 +362,13 @@ Nhãn cạnh và giá trị tham chiếu được tạo bằng bộ giải \text
 
 \subsection{Cổng dừng 1, tiêu chí thành công và phương pháp thống kê}
 \begin{itemize}
-  \item \textbf{Cổng dừng 1 (trên \texttt{val}, $n = 100$):} nếu trung vị cải thiện của \texttt{W4} so với \texttt{W2} nhỏ hơn $0.3\%$, khóa mô hình \texttt{W4} và báo cáo kết quả âm. Giao thức gốc cho phép một vòng thử thêm đặc trưng sau Cổng 1 nhưng vòng này \textbf{không được sử dụng}.
+  \item \textbf{Cổng dừng 1 (trên \texttt{val}, $n = 100$):} trung vị cải thiện \texttt{W4 vs W2} $< 0.3\%$ kích hoạt dừng ở kết quả âm (vòng thử thêm đặc trưng cho phép trong giao thức gốc \textbf{không sử dụng}; khóa ngay \texttt{W4}).
   \item \textbf{Tiêu chí thành công chốt trước:}
     \begin{itemize}
-      \item \emph{Tiêu chí 1 (chính):} trung vị $\Delta(\text{W4 vs W2}) \le -0.5\%$, kiểm định Wilcoxon một phía sau hiệu chỉnh Holm $p < 0.05$, và \texttt{W4} thắng ít nhất $60\%$ số bài không hòa.
+      \item \emph{Tiêu chí 1 (chính, giao thức gốc trên A $\cup$ B $\cup$ P, kèm Tiêu chí 3 nhất quán trên \texttt{test} sinh):} trung vị $\Delta(\text{W4 vs W2}) \le -0.5\%$, Wilcoxon một phía sau hiệu chỉnh Holm $p < 0.05$, và \texttt{W4} thắng $\ge 60\%$ số bài không hòa. Trong bản thu nhỏ Sprint 3, do trượt Cổng 1 nên \texttt{W4} chỉ kiểm định trên \texttt{test} sinh ($n = 200$) và không chạy trên A $\cup$ B $\cup$ P.
       \item \emph{Tiêu chí 2 (giá trị thực tế):} ở cùng ngân sách thời gian, trung vị $\Delta(\text{W4 vs W1-grid}) \le +0.2\%$; nếu vượt ngưỡng, kích hoạt kết luận dự phòng rằng ở cỡ $n < 100$, chạy lưới tham số là đủ.
     \end{itemize}
-  \item \textbf{Đánh giá tập kiểm tra đã khóa:} tập \texttt{test} ($n = 200$) chỉ được chạy \textbf{đúng một lần} với mô hình \texttt{W4} đã khóa từ \texttt{val}; tuyệt đối không chỉnh lại siêu tham số hay mô hình sau khi nhìn kết quả \texttt{test}.
+  \item \textbf{Đánh giá tập kiểm tra đã khóa:} mô hình \texttt{W4} và từng cấu hình thăm dò chỉ được chạy \textbf{đúng một lần} trên \texttt{test} ($n = 200$) sau khi khóa trên \texttt{train}/\texttt{val} (không tinh chỉnh lại sau khi xem \texttt{test}). Riêng kết quả nền \texttt{W2} và \texttt{W1-grid} (oracle) trên \texttt{test} đã được ghi nhận trong \texttt{LOG.md} ngày 14/12 trước khi đăng ký nhánh thăm dò ngày 15/12.
 \end{itemize}
 
 Các chỉ số đánh giá chính trên từng bài toán gồm:
@@ -494,7 +499,7 @@ Kiểm nghiệm thực tế Bổ đề~\ref{lem:best-edges} trên toàn bộ $10
 \end{itemize}
 Như vậy, đường ống \texttt{cw-scores} hoạt động chính xác tuyệt đối; nguyên nhân \texttt{W4} không vượt \texttt{W2} nằm ở chất lượng thứ hạng của $p(i, j)$.
 
-\subsection{Ngưỡng \texorpdfstring{$\mathrm{precision}@(n - m)$}{precision@(n - m)} và tính bất khả nghịch của CW (M3 \& M4)}
+\subsection{Độ nhạy theo \texorpdfstring{$\mathrm{precision}@(n - m)$}{precision@(n - m)} và tính bất khả nghịch của CW (M3 \& M4)}
 Chúng tôi khảo sát $13$ biến thể thứ tự ghép trên \texttt{val} (Bảng~\ref{tab:diag-variants}), bao gồm: \texttt{p\_only} (xếp thuần theo $p$), \texttt{neg\_dist} (xếp theo $-d_{ij}$), hai pha \texttt{two\_phase\_$\tau$} (xếp các cặp $p \ge \tau$ lên trước theo $p$, phần còn lại theo $s_0$), đối chứng nhiễu đều \texttt{s0\_unif} ($s_0/\bar{d} + 0.1 u$, 10 seed), và họ nhãn thật cộng nhiễu Gaussian \texttt{freq\_sigma\_$\sigma$} ($\sigma \in \{0, 0.1, 0.2, 0.3\}$, 3 seed cho $\sigma > 0$). Chỉ số $\mathrm{precision}@(n - m)$ đo tỉ lệ cạnh thuộc lời giải tốt nhất PyVRP trong đúng $n - m$ cặp đứng đầu danh sách xếp hạng (bằng đúng số phép ghép cần thực hiện để dựng $m$ tuyến).
 
 \begin{table}[htbp]
@@ -527,14 +532,14 @@ Chúng tôi khảo sát $13$ biến thể thứ tự ghép trên \texttt{val} (B
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.80\textwidth]{pa1-precision.png}
-  \caption{Quan hệ giữa $\mathrm{precision}@(n - m)$ và tỉ số quãng đường $D/D_{W0}$ trên tập kiểm định \texttt{val} ($n = 100$). Đường \texttt{freq + noise} cho thấy ngay tại $\sigma = 0.2$ ($\mathrm{precision} = 0.900$), chi phí đã vượt mốc \texttt{W0}.}
+  \includegraphics[width=0.80\textwidth]{pa1-precision-slide.png}
+  \caption{Quan hệ giữa $\mathrm{precision}@(n - m)$ và tỉ số quãng đường $D/D_{W0}$ trên tập kiểm định \texttt{val} ($n = 100$). Trên đường \texttt{freq + noise}, tại $\sigma = 0.2$, cả $\mathrm{precision}@(n - m)$ (TV $0.950$, TB $0.900$) lẫn $D/D_{W0}$ (TV $0.981$, TB $1.027$) đều lệch đuôi về phía xấu; giữa các họ điểm khác nhau, \texttt{W0} (precision $0.274$) vẫn vượt xa \texttt{p\_only} ($0.581$).}
   \label{fig:precision}
 \end{figure}
 
 Bảng~\ref{tab:diag-variants} và Hình~\ref{fig:precision} làm nổi bật hai cơ chế then chốt:
 \begin{itemize}
-  \item \textbf{Giả thuyết M4 (CW một lượt không thể sửa vài phép ghép sai đầu danh sách):} dù \texttt{p\_only} đạt $\mathrm{precision}@(n - m) = 0.5813$ --- cao gấp $2.1\times$ so với \texttt{W0} ($0.2736$) --- quãng đường của \texttt{p\_only} tệ hơn \texttt{W0} tới \textbf{$+15.82\%$} ($D/D_{W0} = 1.1582$, tăng $+1.11$ tuyến và mất $2{,}104.8$ đơn vị $\sum s_0$). Đường nhiễu nhân tạo trên nhãn thật \texttt{freq} lượng hóa thanh chắn này: ngay ở $\sigma = 0.2$, dù $\mathrm{precision}@(n - m)$ vẫn đạt \textbf{$0.9001$} và AUC là \textbf{$0.9898$}, trung bình $D/D_{W0}$ đã nhảy lên \textbf{$1.0266$} (tệ hơn \texttt{W0}); ở $\sigma = 0.3$ ($\mathrm{precision} = 0.7367$), $D/D_{W0}$ vọt lên $1.4096$. Ngay cả \texttt{two\_phase\_0.9} --- chỉ đưa trung bình $1.4$ cặp/bài có $p \ge 0.9$ lên trước $s_0$ --- vẫn chịu $D/D_{W0} = 1.0190$. Lưu ý rằng nhiễu Gaussian độc lập khác với lỗi có cấu trúc của mô hình học, nên ngưỡng $\mathrm{precision}@(n - m) \approx 0.9$ trở lên là một \emph{chỉ dấu định lượng} chứ không phải ngưỡng tất định.
+  \item \textbf{Giả thuyết M4 (CW một lượt nhạy với đuôi lỗi ghép sớm; precision cao chưa đủ):} dù \texttt{p\_only} đạt $\mathrm{precision}@(n - m) = 0.5813$ --- cao gấp $2.1\times$ so với \texttt{W0} ($0.2736$) --- quãng đường của \texttt{p\_only} tệ hơn \texttt{W0} tới \textbf{$+15.82\%$} ($D/D_{W0} = 1.1582$, tăng $+1.11$ tuyến và mất $2{,}104.8$ đơn vị $\sum s_0$). Ngược lại, bản thân \texttt{W0} chỉ có precision $0.2736$ mà vẫn vượt xa \texttt{p\_only} ($0.5813$) và \texttt{neg\_dist} ($0.4863$), chứng tỏ giữa các họ điểm khác nhau, precision không đủ để xếp hạng: \emph{loại lỗi} và \emph{lượng savings bị mất} ở các phép ghép sai mới quyết định mức thiệt hại. Đường nhiễu nhân tạo trên nhãn thật \texttt{freq} minh họa rõ độ nhạy đuôi này: tại $\sigma = 0.2$ (AUC gộp \textbf{$0.9898$}), cả $\mathrm{precision}@(n - m)$ (trung vị \textbf{$0.9502$}, trung bình \textbf{$0.9001$}) lẫn $D/D_{W0}$ (trung vị \textbf{$0.9808$}, trung bình \textbf{$1.0266$}) đều lệch đuôi rõ rệt về phía xấu; ở $\sigma = 0.3$ ($\mathrm{precision}$ TV $0.7667$, TB $0.7367$), cả trung vị lẫn trung bình đều vỡ mạnh ($1.3930$ và $1.4096$). Ngay cả \texttt{two\_phase\_0.9} --- chỉ đưa trung bình $1.4$ cặp/bài có $p \ge 0.9$ lên trước $s_0$ --- vẫn có trung vị $1.0000$ nhưng trung bình $1.0190$. Vì nhiễu Gaussian độc lập khác với lỗi có cấu trúc của mô hình học, kết quả này không đặt ra một ngưỡng precision tất định mà cho thấy CW một lượt cực nhạy với đuôi lỗi ghép sớm.
   \item \textbf{Giả thuyết M3 (phần đuôi của $p$ mất thông tin savings):} khi thay phần đuôi $p < \tau$ bằng $s_0$, thiệt hại so với \texttt{W0} giảm mạnh từ $1.1582$ (\texttt{p\_only}) xuống $1.0489$ (\texttt{two\_phase\_0.5}) và $1.0187$ (\texttt{two\_phase\_0.8}, trung vị $1.0000$), xóa tới \textbf{$88\%$} phần vượt chi phí. Bởi vậy, quá trình chọn dạng điểm trên \texttt{val} buộc phải co trọng số của $p$ xuống mức nhiễu nhẹ $0.1 \cdot p$ quanh $s_0/\bar{d}$ (\texttt{w4\_best}).
 \end{itemize}
 
@@ -576,7 +581,7 @@ Ba phát hiện bổ sung hoàn thiện bức tranh chẩn đoán:
   \label{fig:instance}
 \end{figure}
 
-\noindent\textbf{Bài học rút ra từ chẩn đoán:} đối với thủ tục ghép tham lam một lượt như CW, mục tiêu huấn luyện phân loại nhị phân tối ưu hóa AUC gộp không khớp với hàm mục tiêu quãng đường; thứ hạng ở đúng phần đầu danh sách (khoảng $n - m$ cặp đầu tiên) mới là yếu tố quyết định.
+\noindent\textbf{Bài học rút ra từ chẩn đoán:} theo đồng nhất thức~\eqref{eq:cw-identity}, tổng quãng đường $D$ do tổng savings của toàn bộ phép ghép quyết định, không phải AUC gộp hay riêng $\mathrm{precision}@(n - m)$; do đó nên đánh giá và tối ưu trực tiếp bằng $D$.
 
 % =====================================================================
 % 7. THĂM DÒ SAU CỔNG 1
@@ -585,7 +590,7 @@ Ba phát hiện bổ sung hoàn thiện bức tranh chẩn đoán:
 \label{sec:exploratory}
 
 \warnbox{Ranh giới giao thức (áp dụng cho toàn bộ Mục~\ref{sec:exploratory})}{%
-  Mọi thí nghiệm trong mục này là \textbf{phân tích thăm dò sau Cổng 1}, nằm ngoài giao thức gốc ban đầu. Tuy nhiên, để giữ kỷ luật thực nghiệm, mọi cấu hình đều được đăng ký trước trong \texttt{LOG.md} kèm quy tắc chọn rõ ràng, xây dựng và khóa hoàn toàn trên \texttt{train}/\texttt{val}, rồi đánh giá \textbf{đúng một lần} trên \texttt{test} với hiệu chỉnh Holm trên toàn nhóm so sánh với \texttt{W2}. Danh mục tĩnh là một \textbf{phát hiện thăm dò và baseline rẻ}, không phải ``phương pháp mới đã được xác nhận''.%
+  Mọi thí nghiệm trong mục này là \textbf{phân tích thăm dò sau Cổng 1}, nằm ngoài giao thức gốc ban đầu. Tuy nhiên, để giữ kỷ luật thực nghiệm, mọi cấu hình thăm dò đều được đăng ký trước trong \texttt{LOG.md} ngày 15/12 kèm quy tắc chọn rõ ràng, xây dựng và khóa hoàn toàn trên \texttt{train}/\texttt{val}, rồi đánh giá \textbf{đúng một lần} trên \texttt{test} với hiệu chỉnh Holm trên toàn nhóm so sánh với \texttt{W2} (lưu ý kết quả nền \texttt{W2} và \texttt{W1-grid} trên \texttt{test} đã được ghi nhận trong \texttt{LOG.md} ngày 14/12 trước khi đăng ký nhánh thăm dò). Danh mục tĩnh là một \textbf{phát hiện thăm dò và baseline rẻ}, không phải ``phương pháp mới đã được xác nhận''.%
 }
 
 Động lực của nhánh thăm dò xuất phát trực tiếp từ kết quả Mục~\ref{sec:prereg}: \texttt{W2} chỉ đạt $D/D_{W0} = 0.9973$ trên \texttt{val} ($0.9989$ trên \texttt{test}), trong khi \texttt{W1-grid} (oracle) đạt $0.9741$ ($0.9778$ trên \texttt{test}). Khoảng trống hơn $2\%$ quãng đường đó liệu có thể ``đoán'' trước bằng một mô hình học từ đặc trưng bài toán, hay chỉ có thể ``đo'' bằng cách chạy nhiều bộ tham số?
@@ -780,7 +785,7 @@ Một phản biện quan trọng đối với danh mục tĩnh là: liệu lợi
   \label{fig:portfolio-curve}
 \end{figure}
 
-Bảng~\ref{tab:random-control} và Hình~\ref{fig:portfolio-curve} cho thấy hai điều đồng thời: (1) bản thân việc chạy nhiều bộ tham số ngẫu nhiên cũng giúp giảm đáng kể $R$ (tại $k = 10$, trung bình ngẫu nhiên đạt $0.9887$ trên \texttt{test}), nhưng (2) việc chọn tham lam trên \texttt{train} \textbf{vượt trội thực sự}: trên \texttt{test}, danh mục tham lam nằm dưới hẳn phân vị $5\%$ của $200$ tập ngẫu nhiên ở mọi $k \ge 2$ (trên \texttt{val}: dưới phân vị $5\%$ từ $k \ge 5$ và sát phân vị $5\%$ ở $k = 2, 3$).
+Bảng~\ref{tab:random-control} và Hình~\ref{fig:portfolio-curve} tách bạch rõ hai thành phần đóng góp tại $k = 10$ trên \texttt{test}: (1) bản thân việc chạy $10$ bộ tham số ngẫu nhiên chứa \texttt{W0} đã kéo $R$ trung bình xuống $0.9887$, tức đóng sẵn \textbf{$48.5\%$} khoảng trống \texttt{W2} $\to$ oracle ($0.9989 \to 0.9778$); và (2) việc chọn tham lam trên \texttt{train} cộng thêm \textbf{$+23.3$ điểm phần trăm} để đạt $R = 0.9837$ ($71.8\%$ khoảng trống), nằm dưới hẳn phân vị $5\%$ của $200$ tập ngẫu nhiên ở mọi $k \ge 2$ trên \texttt{test} (trên \texttt{val}: dưới phân vị $5\%$ từ $k \ge 5$ và sát phân vị $5\%$ ở $k = 2, 3$).
 
 Để đối chiếu Tiêu chí 2 ở cùng ngân sách thời gian với \texttt{W4} ($8.556\text{ ms}$), mốc tương đương là $k = \mathrm{round}(8.5563 / 0.1525) = \mathbf{56}$ lượt CW (ước tính $8.540\text{ ms}$; nếu chia theo thời gian trung bình mỗi lượt trong \texttt{portfolio k = 10} là $0.1563\text{ ms}$ thì $k = 55$, kết quả gần như trùng khớp). Bảng~\ref{tab:budget-matched} cho thấy cả danh mục tham lam lẫn ngẫu nhiên ở $k = 56$ đều vượt xa \texttt{W4} (trung vị $\Delta = -1.477\%$ và $-1.253\%$, cách xa ngưỡng $+0.2\%$). Lưu ý đây là phép so mô tả trên \texttt{test} với bản \texttt{W4} chạy suy luận Python; nếu \texttt{W4} được viết thuần C++, ngân sách $k$ tương đương sẽ nhỏ hơn, nhưng ngay cả ở $k = 3$ ($0.468\text{ ms}$) danh mục đã vượt \texttt{W4} rõ rệt ($0.9893$ so với $1.0006$).
 
@@ -890,15 +895,15 @@ Chúng tôi rà soát 12 mối đe dọa chính đối với tính hợp lệ n�
 \begin{enumerate}[label=\textbf{\arabic*.}, leftmargin=1.8em, itemsep=4pt]
   \item \textbf{Chưa chạy tiêu chí chính trên A $\cup$ B $\cup$ P.} Do thu nhỏ quy mô và đặc biệt do Cổng 1 trên \texttt{val} không đạt, \texttt{W4} dừng đúng giao thức và không đánh giá trên A/B/P. Vì vậy báo cáo không đưa ra bất kỳ khẳng định nào về hành vi của \texttt{W4} trên tập chuẩn A/B/P.
 
-  \item \textbf{Nguy cơ tìm kiếm kết quả dương sau khi trượt Cổng 1.} Mọi nhánh thăm dò (chẩn đoán, danh mục tĩnh, bộ chọn \texttt{kNN} và \texttt{W2 + $\kappa \cdot p$}) đều được đăng ký trước trong \texttt{LOG.md} với quy tắc khóa rõ ràng trên \texttt{train}/\texttt{val}; tập \texttt{test} chỉ chạy đúng một lần và hiệu chỉnh Holm áp dụng trên toàn bộ $8$ so sánh với \texttt{W2}. Vòng thử thêm đặc trưng cho phép sau Cổng 1 không được sử dụng. Toàn bộ nhánh này luôn mang nhãn ``thăm dò sau Cổng 1''.
+  \item \textbf{Nguy cơ tìm kiếm kết quả dương sau khi trượt Cổng 1.} Mọi nhánh thăm dò (chẩn đoán, danh mục tĩnh, bộ chọn \texttt{kNN} và \texttt{W2 + $\kappa \cdot p$}) đều được đăng ký trước trong \texttt{LOG.md} ngày 15/12 với quy tắc khóa rõ ràng trên \texttt{train}/\texttt{val}; \texttt{W4} và từng cấu hình thăm dò chỉ chạy đúng một lần trên \texttt{test} sau khi khóa, kèm hiệu chỉnh Holm trên toàn bộ $8$ so sánh với \texttt{W2} (riêng kết quả nền \texttt{W2} và oracle \texttt{W1-grid} trên \texttt{test} đã được ghi trong \texttt{LOG.md} ngày 14/12 trước khi đăng ký nhánh thăm dò). Vòng thử thêm đặc trưng cho phép sau Cổng 1 không được sử dụng, và toàn bộ nhánh này luôn mang nhãn ``thăm dò sau Cổng 1''.
 
   \item \textbf{Chất lượng nhãn PyVRP 3 seed ngắn.} Liệu nhãn yếu có làm hại \texttt{W4}? Chẩn đoán cho thấy nhãn không phải nút thắt: xếp theo tần suất thật \texttt{freq} đạt $\mathrm{precision}@(n - m) = 0.946$ và $D/D_{W0} = 0.960$, trong khi $p$ chỉ đạt $0.581$. Tuy nhiên, câu hỏi liệu nhãn mạnh hơn (chạy PyVRP dài hơn) có giúp mô hình $p$ học tốt hơn hay không vẫn còn mở.
 
-  \item \textbf{Giới hạn về họ mô hình và bộ đặc trưng.} Thực nghiệm chỉ thử một họ mô hình cây tăng cường nông (\texttt{HistGradientBoosting}), một bộ $14$ đặc trưng cạnh, hai dạng ghép điểm chính (\texttt{W4} và \texttt{W2 + $\kappa \cdot p$}) trên một phân phối sinh. Chúng tôi không thể bác bỏ mọi cách học điểm cạnh; báo cáo chỉ đặt ra một thanh chắn định lượng rằng sắp thuần theo điểm cần $\mathrm{precision}@(n - m) \approx 0.9$ trở lên (tại $\sigma = 0.2$, precision $0.900$ đã cho $D/D_{W0} = 1.027$, tệ hơn \texttt{W0}).
+  \item \textbf{Giới hạn về họ mô hình và bộ đặc trưng.} Thực nghiệm chỉ thử một họ mô hình cây tăng cường nông (\texttt{HistGradientBoosting}), một bộ $14$ đặc trưng cạnh, hai dạng ghép điểm chính (\texttt{W4} và \texttt{W2 + $\kappa \cdot p$}) trên một phân phối sinh. Chúng tôi không thể bác bỏ mọi cách học điểm cạnh; phần chẩn đoán chỉ cho thấy precision cao chưa đủ cho CW một lượt: ở \texttt{freq\_sigma\_0.2}, cả precision (TV $0.950$, TB $0.900$) lẫn $D/D_{W0}$ (TV $0.981$, TB $1.027$) đều lệch đuôi về phía xấu, còn giữa các họ điểm khác nhau, bản thân \texttt{W0} chỉ có precision $0.274$ nhưng hơn hẳn \texttt{p\_only} ($0.581$) vì bảo toàn thông tin savings.
 
   \item \textbf{Nghi ngờ lỗi đường ống khi AUC cao mà không cải thiện CW.} Kiểm chứng bổ đề \texttt{best\_edges} khớp $100/100$ bài \texttt{val} (cùng sai số đồng nhất thức bằng $0$ trên $2{,}800/2{,}800$ lượt chạy) đã loại trừ lỗi đường ống. Đối chứng nhiễu đều \texttt{s0\_unif} ($1.0077$ so với \texttt{w4\_best} $0.9971$) xác nhận $p$ mang tín hiệu thật nhưng không vượt \texttt{W2}, còn AUC gộp $0.977$ bị thổi phồng bởi các cặp xa dễ phân biệt.
 
-  \item \textbf{Danh mục tĩnh chạy nhiều lần và so sánh thời gian với \texttt{W2}.} Đúng là \texttt{portfolio k = 10} tốn khoảng $10\times$ thời gian một lượt CW. Đối chứng $200$ tập ngẫu nhiên chứa \texttt{W0} (Mục~\ref{sec:random-control}) cho thấy danh mục tham lam vượt phân vị $5\%$ ở mọi $k \ge 2$, nên lợi ích không chỉ do chạy nhiều lần mà còn nhờ chọn bộ tham số bổ trợ; đồng thời mọi cách ``đoán'' đơn lượt (\texttt{nn\_transfer} $1.0017$, \texttt{random\_transfer} $1.0077$) đều kém \texttt{W0}. So với lưới đầy đủ, danh mục $k = 10$ rẻ hơn khoảng $430\times$ mà giữ được $71.8\%$ lợi ích.
+  \item \textbf{Danh mục tĩnh chạy nhiều lần và so sánh thời gian với \texttt{W2}.} Đúng là \texttt{portfolio k = 10} tốn khoảng $10\times$ thời gian một lượt CW. Đối chứng $200$ tập ngẫu nhiên chứa \texttt{W0} (Mục~\ref{sec:random-control}) tách rõ hai phần: chạy $10$ bộ ngẫu nhiên đã đóng $48.5\%$ khoảng trống \texttt{W2} $\to$ oracle ($R = 0.9887$), còn chọn tham lam trên \texttt{train} cộng thêm $+23.3$ điểm phần trăm lên $71.8\%$ ($0.9837$, dưới phân vị $5\%$ ở mọi $k \ge 2$). Mặt khác, mọi cách ``đoán'' đơn lượt đều không vượt \texttt{W2} ở trung vị (\texttt{selector top-1} $0.9992$ trên \texttt{test} và \texttt{per\_class} $0.9983$ trên \texttt{val} chỉ nhỉnh nhẹ hơn \texttt{W0} về trung bình, còn \texttt{nn\_transfer} $1.0017$ và \texttt{random\_transfer} $1.0077$ kém cả \texttt{W0}). So với lưới đầy đủ, danh mục $k = 10$ rẻ hơn khoảng $430\times$ mà giữ được $71.8\%$ lợi ích.
 
   \item \textbf{Khái quát hóa ngoài phân phối sinh.} Danh mục tĩnh được chọn trên \texttt{train} cùng phân phối với \texttt{test}, nên mọi tuyên bố định lượng chính chỉ áp dụng trong phân phối sinh kiểu X ($n \in [20, 99]$). Kết quả trên $73$ bài CVRPLIB A/B/P (Mục~\ref{sec:exploratory}) là ngoài miền và chỉ mang tính mô tả.
 
@@ -943,8 +948,8 @@ Hướng dùng học máy để cải thiện thủ tục Clarke--Wright đã c�
 \calloutbox{Những gì được khẳng định (đặt kết quả âm lên trước)}{%
   \begin{enumerate}
     \item \textbf{Kết quả âm chốt trước:} trên $200$ bài kiểm tra sinh kiểu X ($n \in [20, 99]$), mô hình điểm cạnh \texttt{W4} \textbf{không tốt hơn} savings ba tham số toàn cục \texttt{W2} (Cổng 1 trên \texttt{val} không đạt: $0.000\%$, $48/6/46$; trên \texttt{test}: trung vị $\Delta = +0.104\%$, CI 95\% $[-0.038\%, +0.232\%]$ loại trừ ngưỡng $-0.5\%$, Holm $p = 1.000$). Tiêu chí chính trên A $\cup$ B $\cup$ P chưa chạy cho \texttt{W4} đúng theo giao thức.
-    \item \textbf{Chẩn đoán định lượng:} đường ống cài đặt chính xác tuyệt đối (bổ đề \texttt{best\_edges} khớp $100/100$ bài \texttt{val}). Với CW một lượt không hoàn tác, thứ hạng chính xác ở đầu danh sách quan trọng hơn hẳn AUC gộp: sắp thuần theo điểm cần $\mathrm{precision}@(n - m) \approx 0.9$ trở lên mới hơn \texttt{W0} (chỉ dấu từ nhiễu Gaussian), trong khi $p$ chỉ đạt $0.581$ và AUC tụt từ $0.977$ (gộp) xuống $0.891$ trên tập 10-NN với dương tính giả tập trung gần kho.
-    \item \textbf{Phát hiện thăm dò sau Cổng 1:} lợi ích tinh chỉnh tham số $(\lambda, \mu, \nu)$ theo từng bài toán rất khó đoán từ đặc trưng do bề mặt đáp ứng gồ ghề ($\pm 0.1$ chỉ thu $14.8\%$--$16.3\%$ khoảng trống; \texttt{selector top-1} chỉ ngang \texttt{W2}). Ngược lại, danh mục tĩnh $k = 10$ khóa trên \texttt{train} đạt $D/D_{W0} = 0.9837$ trên \texttt{test} (trung vị $-0.807\%$ so với \texttt{W2}, $160/22/18$, Holm $p = 2.29\text{e-}26$, đóng $71.8\%$ khoảng trống trong $1.562\text{ ms}$), vượt $200$ tập ngẫu nhiên cùng cỡ --- là một \textbf{baseline rẻ} trong phân phối sinh.
+    \item \textbf{Chẩn đoán định lượng:} đường ống cài đặt chính xác tuyệt đối (bổ đề \texttt{best\_edges} khớp $100/100$ bài \texttt{val}). Với CW một lượt không hoàn tác, thứ hạng đầu danh sách quan trọng hơn AUC gộp nhưng \emph{precision cao vẫn chưa đủ}: ở \texttt{freq\_sigma\_0.2}, cả $\mathrm{precision}@(n - m)$ (TV $0.950$, TB $0.900$) lẫn $D/D_{W0}$ (TV $0.981$, TB $1.027$) đều lệch đuôi về phía xấu; giữa các họ điểm khác nhau, bản thân \texttt{W0} chỉ có precision $0.274$ nhưng vượt xa \texttt{p\_only} ($0.581$) vì loại lỗi và lượng savings bị mất cũng quyết định chất lượng, trong khi AUC của $p$ tụt từ $0.977$ (gộp) xuống $0.891$ trên tập 10-NN với dương tính giả tập trung gần kho.
+    \item \textbf{Phát hiện thăm dò sau Cổng 1:} lợi ích tinh chỉnh tham số $(\lambda, \mu, \nu)$ theo từng bài toán rất khó đoán từ đặc trưng do bề mặt đáp ứng gồ ghề ($\pm 0.1$ chỉ thu $14.8\%$--$16.3\%$ khoảng trống; \texttt{selector top-1} chỉ ngang \texttt{W2}). Ngược lại, danh mục tĩnh $k = 10$ khóa trên \texttt{train} đạt $D/D_{W0} = 0.9837$ trên \texttt{test} (trung vị $-0.807\%$ so với \texttt{W2}, $160/22/18$, Holm $p = 2.29\text{e-}26$, đóng $71.8\%$ khoảng trống trong $1.562\text{ ms}$; đối chứng mô tả: $48.5\%$ từ chạy $10$ bộ ngẫu nhiên chứa \texttt{W0} và $+23.3$ điểm phần trăm nhờ chọn tham lam) --- là một \textbf{baseline rẻ} trong phân phối sinh.
   \end{enumerate}%
 }
 
@@ -959,13 +964,13 @@ Hướng dùng học máy để cải thiện thủ tục Clarke--Wright đã c�
 }
 
 \subsection{Ba bài học và hướng nghiên cứu tiếp theo}
-Từ toàn bộ chuỗi thực nghiệm, ba bài học thực hành nổi bật là: (i) khi học cho heuristic dựng nghiệm tham lam, cần tối ưu và đánh giá bằng thứ hạng đầu danh sách hoặc chính tổng quãng đường $D$, không dựa vào AUC gộp; (ii) lợi ích tinh chỉnh CW theo từng bài toán mang tính gồ ghề cục bộ cao nên khó đoán bằng đặc trưng; và (iii) với heuristic rẻ cỡ dưới một phần năm mili-giây như CW, một danh mục tĩnh nhỏ là baseline rẻ thiết yếu trước khi đầu tư vào mô hình phức tạp.
+Từ toàn bộ chuỗi thực nghiệm, ba bài học thực hành nổi bật là: (i) khi học cho heuristic dựng nghiệm tham lam, cần tối ưu và đánh giá trực tiếp bằng tổng quãng đường $D$ (do $D$ phụ thuộc tổng savings của toàn bộ phép ghép, không phải AUC gộp hay riêng $\mathrm{precision}@(n - m)$); (ii) lợi ích tinh chỉnh CW theo từng bài toán mang tính gồ ghề cục bộ cao nên khó đoán bằng đặc trưng; và (iii) với heuristic rẻ cỡ dưới một phần năm mili-giây như CW, một danh mục tĩnh nhỏ là baseline rẻ thiết yếu trước khi đầu tư vào mô hình phức tạp.
 
 Các bước tiếp theo của đề tài gồm:
 \begin{enumerate}
   \item \textbf{Đánh giá sau local search (2-opt, relocate, swap):} kiểm tra xem chênh lệch giữa \texttt{W0}, \texttt{W2}, \texttt{W4} và danh mục tĩnh có còn duy trì sau khi cải thiện cục bộ hay bị san phẳng.
   \item \textbf{Mở rộng quy mô dữ liệu và chuẩn hóa A $\cup$ B $\cup$ P:} chạy bộ sinh đầy đủ ($\sim 2{,}000 / 300 / 500$ bài toán) với nhãn tham chiếu PyVRP mạnh hơn, và triển khai quy trình đánh giá chuẩn trên A $\cup$ B $\cup$ P khi có phương pháp vượt qua Cổng 1.
-  \item \textbf{Hướng học tiếp theo cho CW:} nếu tiếp tục nghiên cứu học điểm cho CW, cần chuyển từ phân loại cạnh nhị phân sang hàm mất mát xếp hạng đầu danh sách hoặc tối ưu trực tiếp quãng đường CW (hoặc kết hợp CW ngẫu nhiên hóa có định hướng), và luôn lấy \textbf{danh mục tĩnh $k = 10$} cùng \textbf{ngân sách thời gian tương đương} làm mốc so sánh bắt buộc.
+  \item \textbf{Hướng học tiếp theo cho CW:} nếu tiếp tục nghiên cứu học điểm cho CW, cần chuyển từ phân loại cạnh nhị phân sang hàm mất mát gắn với savings hoặc tối ưu trực tiếp quãng đường $D$ của CW (hoặc kết hợp CW ngẫu nhiên hóa có định hướng), và luôn lấy \textbf{danh mục tĩnh $k = 10$} cùng \textbf{ngân sách thời gian tương đương} làm mốc so sánh bắt buộc.
 \end{enumerate}
 
 % =====================================================================
@@ -989,22 +994,22 @@ PyVRP: A high-performance VRP solver package.
 \emph{INFORMS Journal on Computing} 36(4):943--955, DOI 10.1287/ijoc.2023.0055.
 
 \bibitem{altinel2005}
-Altınel, Öncan (2005).
+İ. K. Altınel, T. Öncan (2005).
 A new enhancement of the Clarke and Wright savings heuristic for the capacitated vehicle routing problem.
 \emph{JORS} 56:954--961, DOI 10.1057/palgrave.jors.2601916.
 
 \bibitem{juan2011}
-Juan, Faulin, Jorba, Riera, Masip, Barrios (2011).
+A. A. Juan, J. Faulín, J. Jorba, D. Riera, D. Masip, B. Barrios (2011).
 On the use of Monte Carlo simulation, cache and splitting techniques to improve the Clarke and Wright savings heuristics.
 \emph{JORS} 62:1085--1097, DOI 10.1057/jors.2010.29.
 
 \bibitem{legrand2021}
-Legrand, Accorsi, Cattaruzza, Jourdan, Kessaci, Vigo (2021).
+C. Legrand, L. Accorsi, D. Cattaruzza, L. Jourdan, M.-E. Kessaci, D. Vigo (2021).
 Using machine learning to enhance Clarke and Wright heuristic.
 \emph{ROADEF 2021}, Mulhouse (HAL hal-03472209).
 
 \bibitem{herdianto2025}
-Herdianto, Billot, Lucas, Sevaux, Vigo (2025).
+B. Herdianto, R. Billot, F. Lucas, M. Sevaux, D. Vigo (2025).
 Edge-Selector Model Applied for Local Search Neighborhood for Solving Vehicle Routing Problems.
 arXiv:2508.14071.
 

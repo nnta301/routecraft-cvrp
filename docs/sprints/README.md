@@ -10,7 +10,7 @@ Quy ước tên file: `sprint-01.md`, `sprint-02.md`, ...
 | --- | --- | --- |
 | [Sprint 1](sprint-01.md) | Đã đóng | CVRP Baseline CLI |
 | [Sprint 2](sprint-02.md) | Đã đóng | Hạ tầng thực nghiệm cho Clarke–Wright với điểm học được |
-| [Sprint 3](sprint-03.md) | Đang thực hiện | Học điểm cho Clarke–Wright, bản thu nhỏ (W2, W4) |
+| [Sprint 3](sprint-03.md) | Đã đóng | Học điểm cho Clarke–Wright, bản thu nhỏ (W2, W4, báo cáo & slide PA1) |
 
 ## Template cho Sprint tiếp theo
 

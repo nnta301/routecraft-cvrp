@@ -2,7 +2,7 @@
 
 ## Trạng thái
 
-Xong phần thực nghiệm (14–15/12/2026). Còn lại: soạn báo cáo và slide cho buổi báo cáo môn, dự kiến khoảng 22–23/12/2026.
+Đã hoàn tất (thực nghiệm 14–15/12/2026; đã hoàn thiện báo cáo viết, bộ slide bảo vệ, ghi chú thuyết trình và script demo cho buổi bảo vệ Project 1 ngày 04/01/2027).
 
 ## Bối cảnh
 
@@ -56,7 +56,7 @@ Toàn bộ là kết quả sơ bộ ở quy mô thu nhỏ. Tham chiếu gap là 
 | --- | --- | --- |
 | Đánh giá W0/W1-grid/W2/W4 | [#76](https://github.com/nnta301/routecraft-cvrp/pull/76) | [pa1-scaled](../../experiments/results/pa1-scaled.md): Cổng 1 không đạt (W4 so với W2 trên val: trung vị Δ 0,000%) |
 | Ma trận chi phí trên lưới W1 | [#77](https://github.com/nnta301/routecraft-cvrp/pull/77) | `cw-grid --grid-out`, 800 × 8.820 |
-| Chẩn đoán W4 | [#79](https://github.com/nnta301/routecraft-cvrp/pull/79) | [pa1-diagnosis](../../experiments/results/pa1-diagnosis.md): AUC 0,977 nhưng precision@(n − m) 0,58; CW cần khoảng 0,9 trở lên |
+| Chẩn đoán W4 | [#79](https://github.com/nnta301/routecraft-cvrp/pull/79) | [pa1-diagnosis](../../experiments/results/pa1-diagnosis.md): AUC gộp 0,977 (10-NN 0,891), precision@(n − m) 0,581; precision cao chưa đủ (ở σ = 0,2: TV 0,981 / TB 1,027; W0 chỉ 0,274 vẫn thắng xa p_only) |
 | Danh mục và bộ chọn (thăm dò sau Cổng 1) | [#81](https://github.com/nnta301/routecraft-cvrp/pull/81) | [pa1-portfolio](../../experiments/results/pa1-portfolio.md) |
 | W2 + κ·p (thăm dò) | [#82](https://github.com/nnta301/routecraft-cvrp/pull/82) | [pa1-w2-kappa](../../experiments/results/pa1-w2-kappa.md): lợi trên val không lặp lại trên test |
 | Tập kiểm tra một lần | [#84](https://github.com/nnta301/routecraft-cvrp/pull/84) | [pa1-final-test](../../experiments/results/pa1-final-test.md) |
@@ -88,6 +88,6 @@ Câu chuyện và giới hạn khi trình bày: [report-story-pa1](../research/r
 
 ### Bài học
 
-- Với thủ tục ghép tham lam, đánh giá mô hình bằng precision ở đầu danh sách hoặc chính quãng đường, không bằng AUC gộp.
+- Với thủ tục ghép tham lam, đánh giá trực tiếp bằng tổng quãng đường D (do D phụ thuộc tổng savings của toàn bộ phép ghép, không chỉ AUC gộp hay riêng precision).
 - Tín hiệu yếu trên val (p ≈ 0,07, không đơn điệu theo tham số) không đáng tin; cần test một lần để xác nhận.
 - Ghi tham số dưới dạng chỉ số lưới, không dưới dạng số thực đã làm tròn.
