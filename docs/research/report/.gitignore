@@ -1,5 +1,7 @@
 *.aux
 *.log
+*.lof
+*.lot
 *.nav
 *.out
 *.snm

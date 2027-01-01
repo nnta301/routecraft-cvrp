@@ -213,7 +213,7 @@
     Dữ liệu sinh kiểu X & $n \in [20, 99]$: $\sim$2,000 \texttt{train} / 300 \texttt{val} / 500 \texttt{test} & \textbf{500 \texttt{train} / 100 \texttt{val} / 200 \texttt{test}} ($n \in [20, 99]$) \\
     Nhãn \& tham chiếu & Nghiệm tham chiếu chất lượng cao & \textbf{PyVRP 3 seed ngắn} ($2 + 0.05n$ s/seed); gap là \textbf{cận dưới} so với tối ưu \\
     Tập chuẩn A $\cup$ B $\cup$ P & 73 bài, chạy 1 lần sau khi qua Cổng 1 & \textbf{Chưa chạy W4} (Cổng 1 không đạt $\Rightarrow$ dừng theo giao thức) \\
-    Đường cơ sở W2 & Trọng số tuyến tính trên bộ đặc trưng & Một bộ $(\lambda, \mu, \nu)$ toàn cục trên \texttt{train} \\
+    Đường cơ sở W2 & Trọng số tuyến tính trên bộ đặc trưng & Một bộ $(\lambda, \mu, \nu)$ toàn cục trên \texttt{train} (chốt 14/12, trước chạy \texttt{val}) \\
     Tích hợp \& hậu xử lý & Gồm SubLists, xuất C++; không local search & Truyền điểm qua CSV (\texttt{cw-scores}); \textbf{không local search (2-opt)} \\
     \bottomrule
   \end{tabular}
@@ -438,7 +438,7 @@
 % =====================================================================
 % SLIDE 9: Chẩn đoán — AUC 0.977 vs 0.89 trên 10-NN; dương giả gần depot
 % =====================================================================
-\begin{frame}{Chẩn đoán (3/3): AUC gộp 0.977 vs 0.89 trên 10-NN; dương giả gần kho}
+\begin{frame}{Chẩn đoán (3/3): AUC gộp 0.977 vs 0.89 trên 10-NN; phân tích dương giả}
   \vspace{-3.5mm}
   \begin{columns}[T]
     \begin{column}{0.48\textwidth}
@@ -449,22 +449,22 @@
         \item Trên tập \textbf{10-NN} (37,210 cặp = 17.6\%, nơi các phép ghép thật sự cạnh tranh): AUC của $p$ tụt còn \textbf{0.891} (0.8905).
       \end{itemize}
       \vspace{0.5mm}
-      \hl{2. M2 --- $p$ hành xử gần $-d_{ij}$, dương giả nằm gần kho:}
+      \hl{2. M2 --- $p$ hành xử gần $-d_{ij}$, dương giả hơi gần kho hơn:}
       \begin{itemize}\setlength{\itemsep}{0.5pt}
         \item Xếp theo $-d_{ij}$ (\texttt{neg\_dist}): $D/D_{W0} = \mathbf{1.122}$ ($m=9.86$), cùng kiểu suy giảm với \texttt{p\_only} (\textbf{1.158}, $m=10.15$).
-        \item Trong top $(n-m)$ của \texttt{p\_only} (2,201/5,275 dương giả), $\min(d_{0i}, d_{0j})/\bar{d}$ thấp hơn cạnh đúng (\textbf{0.921} vs \textbf{0.964} TB theo instance): ghép sớm các cặp gần kho có savings nhỏ.
+        \item Trong top $(n-m)$ của \texttt{p\_only} (2,201/5,275 dương giả), $\min(d_{0i}, d_{0j})/\bar{d}$ nhỏ hơn một chút so với cạnh đúng (\textbf{0.921} vs \textbf{0.964} TB theo bài, mô tả trên \texttt{val}): thiên về ghép các cặp gần kho có savings nhỏ.
       \end{itemize}
       \vspace{0.5mm}
       \hl{3. Đối chứng nhiễu đều (\texttt{s0\_unif}, 10 seed):}
       \begin{itemize}\setlength{\itemsep}{0.5pt}
-        \item $s_0/\bar{d} + 0.1 u$ cho $D/D_{W0} = \mathbf{1.0077}$ vs \texttt{w4\_best} \textbf{0.9971}: $p$ \textbf{có tín hiệu thật}, nhưng không hơn những gì W2 (0.9973) đã có.
+        \item $s_0/\bar{d} + 0.1 u$ cho $D/D_{W0} = \mathbf{1.0077}$ vs \texttt{w4\_best} \textbf{0.9971}: $p$ có tín hiệu phân loại cạnh (AUC) trên \texttt{val}, nhưng lợi ích CW \textbf{không lặp lại trên \texttt{test}} (1.0006).
       \end{itemize}
     \end{column}
     \begin{column}{0.50\textwidth}
       \centering
       \includegraphics[width=\textwidth]{pa1-instance-slide.png}
       \par\vspace{0.5mm}
-      {\scriptsize \texttt{G-test-0094-n49-k13} (R/RC, chọn tất định gần TV cải thiện): W4 có 16 cạnh dương giả (nét đứt xám) trong top-36 theo $p$.\par}
+      {\scriptsize \texttt{G-test-0094-n49-k13} (R/RC, minh họa hậu đánh giá, không dùng chẩn đoán trên \texttt{val}): W4 có 16 cạnh dương giả (nét đứt xám) trong top-36 theo $p$.\par}
     \end{column}
   \end{columns}
 \end{frame}
@@ -525,7 +525,7 @@
   {\setbeamerfont{block title}{size=\footnotesize}%
   \begin{block}{Nhận xét}
     \scriptsize
-    Mọi cách ``đoán'' 1 bộ (\texttt{per\_class}, \texttt{nn\_transfer}, \texttt{selector top-1}) đều không vượt W2 ở trung vị. Ở cùng ngân sách 3 lượt CW, \textbf{danh mục tĩnh} ($0.9888$, $+0.51\%$) vượt \texttt{selector top-3} ($0.9890$, $+0.28\%$) mà không cần trích đặc trưng.
+    Mọi cách ``đoán'' 1 bộ (\texttt{per\_class}, \texttt{nn\_transfer}, \texttt{selector top-1}) đều không vượt W2 ở trung vị. Ở cùng 3 lượt CW, \textbf{danh mục tĩnh} ($0.9888$) cao hơn \texttt{selector top-3} ($0.9890$) về TV vs W2 ($+0.51\%$ vs $+0.28\%$; lưu ý TV vs W0 là $+0.18\%$ vs $+0.41\%$) mà không cần trích đặc trưng.
   \end{block}}
 \end{frame}
 
