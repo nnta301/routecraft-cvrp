@@ -65,7 +65,7 @@
 \title{Học điểm ghép cho Clarke--Wright trong CVRP: kết quả âm và một baseline rẻ}
 \subtitle{Báo cáo Project 1 --- Phương án 1 (PA1) quy mô thu nhỏ}
 \author{Nguyễn Ngọc Tuấn Anh \quad$\cdot$\quad GVHD: TS. Trần Nhật Hoá}
-\institute{Đại học Bách khoa Hà Nội \quad$\cdot$\quad 01/2027}
+\institute{Trường Công nghệ Thông tin và Truyền thông, ĐHBK Hà Nội \quad$\cdot$\quad 01/2027}
 \date{01/2027}
 
 \begin{document}
@@ -213,7 +213,7 @@
     Dữ liệu sinh kiểu X & $n \in [20, 99]$: $\sim$2,000 \texttt{train} / 300 \texttt{val} / 500 \texttt{test} & \textbf{500 \texttt{train} / 100 \texttt{val} / 200 \texttt{test}} ($n \in [20, 99]$) \\
     Nhãn \& tham chiếu & Nghiệm tham chiếu chất lượng cao & \textbf{PyVRP 3 seed ngắn} ($2 + 0.05n$ s/seed); gap là \textbf{cận dưới} so với tối ưu \\
     Tập chuẩn A $\cup$ B $\cup$ P & 73 bài, chạy 1 lần sau khi qua Cổng 1 & \textbf{Chưa chạy W4} (Cổng 1 không đạt $\Rightarrow$ dừng theo giao thức) \\
-    Đường cơ sở W2 & Trọng số tuyến tính trên bộ đặc trưng & Một bộ $(\lambda, \mu, \nu)$ toàn cục trên \texttt{train} \\
+    Đường cơ sở W2 & Trọng số tuyến tính trên bộ đặc trưng & Một bộ $(\lambda, \mu, \nu)$ toàn cục trên \texttt{train} (chốt 14/12, trước chạy \texttt{val}) \\
     Tích hợp \& hậu xử lý & Gồm SubLists, xuất C++; không local search & Truyền điểm qua CSV (\texttt{cw-scores}); \textbf{không local search (2-opt)} \\
     \bottomrule
   \end{tabular}
@@ -438,7 +438,7 @@
 % =====================================================================
 % SLIDE 9: Chẩn đoán — AUC 0.977 vs 0.89 trên 10-NN; dương giả gần depot
 % =====================================================================
-\begin{frame}{Chẩn đoán (3/3): AUC gộp 0.977 vs 0.89 trên 10-NN; dương giả gần kho}
+\begin{frame}{Chẩn đoán (3/3): AUC gộp 0.977 vs 0.89 trên 10-NN; phân tích dương giả}
   \vspace{-3.5mm}
   \begin{columns}[T]
     \begin{column}{0.48\textwidth}
@@ -449,22 +449,22 @@
         \item Trên tập \textbf{10-NN} (37,210 cặp = 17.6\%, nơi các phép ghép thật sự cạnh tranh): AUC của $p$ tụt còn \textbf{0.891} (0.8905).
       \end{itemize}
       \vspace{0.5mm}
-      \hl{2. M2 --- $p$ hành xử gần $-d_{ij}$, dương giả nằm gần kho:}
+      \hl{2. M2 --- $p$ hành xử gần $-d_{ij}$, dương giả hơi gần kho hơn:}
       \begin{itemize}\setlength{\itemsep}{0.5pt}
         \item Xếp theo $-d_{ij}$ (\texttt{neg\_dist}): $D/D_{W0} = \mathbf{1.122}$ ($m=9.86$), cùng kiểu suy giảm với \texttt{p\_only} (\textbf{1.158}, $m=10.15$).
-        \item Trong top $(n-m)$ của \texttt{p\_only} (2,201/5,275 dương giả), $\min(d_{0i}, d_{0j})/\bar{d}$ thấp hơn cạnh đúng (\textbf{0.921} vs \textbf{0.964} TB theo instance): ghép sớm các cặp gần kho có savings nhỏ.
+        \item Trong top $(n-m)$ của \texttt{p\_only} (2,201/5,275 dương giả), $\min(d_{0i}, d_{0j})/\bar{d}$ nhỏ hơn một chút so với cạnh đúng (\textbf{0.921} vs \textbf{0.964} TB theo bài, mô tả trên \texttt{val}): thiên về ghép các cặp gần kho có savings nhỏ.
       \end{itemize}
       \vspace{0.5mm}
       \hl{3. Đối chứng nhiễu đều (\texttt{s0\_unif}, 10 seed):}
       \begin{itemize}\setlength{\itemsep}{0.5pt}
-        \item $s_0/\bar{d} + 0.1 u$ cho $D/D_{W0} = \mathbf{1.0077}$ vs \texttt{w4\_best} \textbf{0.9971}: $p$ \textbf{có tín hiệu thật}, nhưng không hơn những gì W2 (0.9973) đã có.
+        \item $s_0/\bar{d} + 0.1 u$ cho $D/D_{W0} = \mathbf{1.0077}$ vs \texttt{w4\_best} \textbf{0.9971}: $p$ có tín hiệu phân loại cạnh (AUC) trên \texttt{val}, nhưng lợi ích CW \textbf{không lặp lại trên \texttt{test}} (1.0006).
       \end{itemize}
     \end{column}
     \begin{column}{0.50\textwidth}
       \centering
       \includegraphics[width=\textwidth]{pa1-instance-slide.png}
       \par\vspace{0.5mm}
-      {\scriptsize \texttt{G-test-0094-n49-k13} (R/RC, chọn tất định gần TV cải thiện): W4 có 16 cạnh dương giả (nét đứt xám) trong top-36 theo $p$.\par}
+      {\scriptsize \texttt{G-test-0094-n49-k13} (R/RC, minh họa hậu đánh giá, không dùng chẩn đoán trên \texttt{val}): W4 có 16 cạnh dương giả (nét đứt xám) trong top-36 theo $p$.\par}
     \end{column}
   \end{columns}
 \end{frame}
@@ -496,36 +496,36 @@
 % SLIDE 11: Đoán và đo — Bộ chọn thất bại, danh mục tĩnh thắng (val)
 % =====================================================================
 \begin{frame}{``Đoán'' hay ``đo''? Bộ chọn thất bại, danh mục tĩnh thắng trên \texttt{val}}
-  \vspace{-3.5mm}
-  {\scriptsize Từ ma trận chi phí lưới $500 \times 8{,}820$ trên \texttt{train}, so sánh trên \texttt{val} ($n = 100$): \hl{đoán} cấu hình bằng bộ chọn 11 đặc trưng (\texttt{kNN}, $k=20$, $K=64$, 5-fold CV) vs \hl{đo} bằng \textbf{danh mục tĩnh tham lam} gồm $k$ bộ cố định (khởi đầu từ W0, lấy nghiệm ngắn nhất).\par}
+  \vspace{-4.2mm}
+  {\scriptsize Từ ma trận lưới $500\times 8{,}820$ (\texttt{train}), so sánh trên \texttt{val} ($n=100$, $\Delta<0$: ngắn hơn W2): \hl{đoán} cấu hình bằng bộ chọn 11 đặc trưng (\texttt{kNN}, $k=20$, $K=64$, 5-fold CV) vs \hl{đo} bằng \textbf{danh mục tĩnh tham lam} ($k$ bộ cố định từ W0, lấy nghiệm ngắn nhất).\par}
 
-  \vspace{0.8mm}
-  \renewcommand{\arraystretch}{1.01}
+  \vspace{0.5mm}
+  \renewcommand{\arraystretch}{0.95}
   \setlength{\tabcolsep}{3.5pt}
   \scriptsize
   \begin{tabular}{@{}l r r r c r@{}}
     \toprule
-    \textbf{Phương pháp (khóa trên \texttt{train})} & \textbf{Lượt} & \textbf{mean $R$} & \textbf{TV vs W2} & \textbf{W/T/L vs W2} & \textbf{Khép W2$\to$orc} \\
+    \textbf{Phương pháp (khóa trên \texttt{train})} & \textbf{Lượt} & \textbf{mean $R$} & \textbf{TV $\Delta$ vs W2} & \textbf{W/T/L vs W2} & \textbf{Khép W2$\to$orc} \\
     \midrule
     W0 / W2 / W4 (đơn lượt) & 1 & 1.000/0.997/0.997 & $+0.00\%$ (W4) & 48/6/46 (W4) & $-11.8/0/+0.6\%$ \\
     \texttt{per\_class} (27 lớp) & 1 & 0.9983 & $+0.00\%$ & 43/10/47 & $-4.4\%$ \\
-    \texttt{nn\_transfer} (bài gần nhất) & 1 & 1.0017 & $-0.04\%$ & 40/4/56 & $-19.2\%$ \\
-    \texttt{random\_transfer} (20 seed) & 1 & 1.0077 & $-0.44\%$ & 32.9/5.8/61.4 & $-45.1\%$ \\
+    \texttt{nn\_transfer} (bài gần nhất) & 1 & 1.0017 & $+0.04\%$ & 40/4/56 & $-19.2\%$ \\
+    \texttt{random\_transfer} (20 seed) & 1 & 1.0077 & $+0.44\%$ & 32.9/5.8/61.4 & $-45.1\%$ \\
     \textbf{\texttt{selector top-1}} (kNN) & 1 & 0.9940 & $+0.00\%$ & 46/10/44 & $+14.1\%$ \\
-    \texttt{selector top-3} (kNN) & 3 & 0.9890 & $+0.28\%$ & 61/12/27 & $+35.6\%$ \\
+    \texttt{selector top-3} (kNN) & 3 & 0.9890 & $-0.28\%$ & 61/12/27 & $+35.6\%$ \\
     \midrule
-    \textbf{\texttt{portfolio k = 3}} (tĩnh tham lam) & 3 & \textbf{0.9888} & \textbf{$+0.51\%$} & \textbf{65/12/23} & \textbf{$+36.7\%$} \\
-    \textbf{\texttt{portfolio k = 10}} (tĩnh tham lam) & 10 & \textbf{0.9818} & \textbf{$+0.82\%$} & \textbf{77/11/12} & \textbf{$+66.6\%$} \\
-    \texttt{portfolio k = 128} (1.45\% lưới) & 128 & 0.9754 & $+1.61\%$ & 93/6/1 & $+94.4\%$ \\
-    W1-grid (oracle) & 8,820 & 0.9741 & $+1.83\%$ & 94/6/0 & $+100.0\%$ \\
+    \textbf{\texttt{portfolio k = 3}} (tĩnh tham lam) & 3 & \textbf{0.9888} & \textbf{$-0.51\%$} & \textbf{65/12/23} & \textbf{$+36.7\%$} \\
+    \textbf{\texttt{portfolio k = 10}} (tĩnh tham lam) & 10 & \textbf{0.9818} & \textbf{$-0.82\%$} & \textbf{77/11/12} & \textbf{$+66.6\%$} \\
+    \texttt{portfolio k = 128} (1.45\% lưới) & 128 & 0.9754 & $-1.61\%$ & 93/6/1 & $+94.4\%$ \\
+    W1-grid (oracle) & 8,820 & 0.9741 & $-1.83\%$ & 94/6/0 & $+100.0\%$ \\
     \bottomrule
   \end{tabular}
 
-  \vspace{0.5mm}
+  \vspace{0.4mm}
   {\setbeamerfont{block title}{size=\footnotesize}%
   \begin{block}{Nhận xét}
     \scriptsize
-    Mọi cách ``đoán'' 1 bộ (\texttt{per\_class}, \texttt{nn\_transfer}, \texttt{selector top-1}) đều không vượt W2 ở trung vị. Ở cùng ngân sách 3 lượt CW, \textbf{danh mục tĩnh} ($0.9888$, $+0.51\%$) vượt \texttt{selector top-3} ($0.9890$, $+0.28\%$) mà không cần trích đặc trưng.
+    Mọi cách ``đoán'' 1 bộ (\texttt{per\_class}, \texttt{nn\_transfer}, \texttt{selector top-1}) đều không vượt W2 ở trung vị. Ở cùng 3 lượt CW, \textbf{danh mục tĩnh} ($0.9888$) cao hơn \texttt{selector top-3} ($0.9890$) về TV $\Delta$ vs W2 ($-0.51\%$ vs $-0.28\%$; lưu ý TV $\Delta$ vs W0 là $-0.18\%$ vs $-0.41\%$) mà không cần trích đặc trưng.
   \end{block}}
 \end{frame}
 
@@ -666,7 +666,7 @@
 \begin{frame}{Backup: Thử nghiệm thăm dò $s_{W2} + \kappa \cdot \bar{d} \cdot p$ (\texttt{val} và \texttt{test})}
   \vspace{-3mm}
   \footnotesize
-  Kiểm tra liệu xác suất cạnh $p(i,j)$ có bổ sung thông tin vượt trên $s_{W2}$ hay không ($\kappa = 0$ khớp W2 chính xác 100/100 bài \texttt{val}). Quy tắc chốt trước: chọn $\arg\min_\kappa \mathrm{mean}(D/D_{W0})$ trên \texttt{val}, dừng nếu cải thiện TB $< 0.1\%$.
+  Kiểm tra liệu xác suất cạnh $p(i,j)$ có bổ sung thông tin vượt trên $s_{W2}$ hay không ($\kappa = 0$ khớp W2 chính xác 100/100 bài \texttt{val}; $\Delta < 0$: ngắn hơn W2). Quy tắc chốt trước: chọn $\arg\min_\kappa \mathrm{mean}(D/D_{W0})$ trên \texttt{val}, dừng nếu cải thiện TB $< 0.1\%$.
 
   \vspace{1.5mm}
   \renewcommand{\arraystretch}{1.14}
@@ -674,15 +674,15 @@
   \scriptsize
   \begin{tabular}{@{}l r r r r c r r@{}}
     \toprule
-    \textbf{Tập \& $\kappa$} & \textbf{$D/D_{W0}$ TB} & \textbf{$D/D_{W0}$ TV} & \textbf{TB vs W2} & \textbf{TV vs W2} & \textbf{W/T/L} & \textbf{Wilcoxon $p$} & \textbf{$m$ TB} \\
+    \textbf{Tập \& $\kappa$} & \textbf{$D/D_{W0}$ TB} & \textbf{$D/D_{W0}$ TV} & \textbf{TB $\Delta$ vs W2} & \textbf{TV $\Delta$ vs W2} & \textbf{W/T/L} & \textbf{Wilcoxon $p$} & \textbf{$m$ TB} \\
     \midrule
     \texttt{val}, $\kappa = 0$ (W2) & 0.9973 & 1.0000 & $+0.00\%$ & $+0.00\%$ & 0/100/0 & 1.000 & 9.10 \\
-    \texttt{val}, $\kappa = 0.05$ & 0.9980 & 1.0001 & $-0.08\%$ & $+0.00\%$ & 43/13/44 & 0.534 & 9.18 \\
-    \textbf{\texttt{val}, $\kappa = 0.1$ (chọn)} & \textbf{0.9950} & \textbf{0.9967} & \textbf{$+0.22\%$} & \textbf{$+0.08\%$} & \textbf{55/6/39} & \textbf{0.071} & \textbf{9.17} \\
-    \texttt{val}, $\kappa = 0.2$ & 1.0017 & 1.0031 & $-0.46\%$ & $-0.33\%$ & 38/1/61 & 0.984 & 9.26 \\
-    \texttt{val}, $\kappa = 0.5$ & 1.0215 & 1.0186 & $-2.45\%$ & $-1.82\%$ & 24/0/76 & 1.000 & 9.43 \\
+    \texttt{val}, $\kappa = 0.05$ & 0.9980 & 1.0001 & $+0.08\%$ & $+0.00\%$ & 43/13/44 & 0.534 & 9.18 \\
+    \textbf{\texttt{val}, $\kappa = 0.1$ (chọn)} & \textbf{0.9950} & \textbf{0.9967} & \textbf{$-0.22\%$} & \textbf{$-0.08\%$} & \textbf{55/6/39} & \textbf{0.071} & \textbf{9.17} \\
+    \texttt{val}, $\kappa = 0.2$ & 1.0017 & 1.0031 & $+0.46\%$ & $+0.33\%$ & 38/1/61 & 0.984 & 9.26 \\
+    \texttt{val}, $\kappa = 0.5$ & 1.0215 & 1.0186 & $+2.45\%$ & $+1.82\%$ & 24/0/76 & 1.000 & 9.43 \\
     \midrule
-    \textbf{\texttt{test}, $\kappa = 0.1$ (khóa)} & \textbf{1.0008} & --- & \textbf{$-0.19\%$} & \textbf{$-0.13\%$} & \textbf{84/5/111} & \textbf{0.968} & \textbf{8.82} \\
+    \textbf{\texttt{test}, $\kappa = 0.1$ (khóa)} & \textbf{1.0008} & --- & \textbf{$+0.19\%$} & \textbf{$+0.13\%$} & \textbf{84/5/111} & \textbf{0.968} & \textbf{8.82} \\
     \bottomrule
   \end{tabular}
 

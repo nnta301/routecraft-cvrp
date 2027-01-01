@@ -11,7 +11,7 @@
 |---|---:|---:|---|
 | Slide 1–4 (Mở bài & Giao thức) | `1:30` | `1:30` | Giới thiệu PA1 (học điểm ghép cho CW), 4 biến thể `W0 / W1-grid / W2 / W4`, nghịch lý AUC `0.977`, nêu rõ quy mô thu nhỏ (`500/100/200`, chưa 2-opt) và Cổng 1 (`0.3%`). |
 | Slide 5–6 (Kết quả âm chốt trước) | `1:15` | `2:45` | Cổng 1 FAIL (`0.000%`, `48/6/46`); chạy 1 lần trên `test` xác nhận W4 không hơn W2 (`+0.104%`, ngưỡng `-0.5%` ngoài CI 95%). |
-| Slide 7–9 (Chẩn đoán định lượng) | `1:45` | `4:30` | Bổ đề `best_edges` khớp `100/100` (loại lỗi kỹ thuật); ở `σ = 0.2`, cả prec (`TV 0.950 / TB 0.900`) lẫn `D/D_W0` (`TV 0.981 / TB 1.027`) đều lệch đuôi xấu; giữa các họ điểm, precision không đủ (W0 `0.274` thắng xa `p_only` `0.581`); AUC tụt `0.977 → 0.891` trên 10-NN, dương giả tụ gần kho. |
+| Slide 7–9 (Chẩn đoán định lượng) | `1:45` | `4:30` | Bổ đề `best_edges` khớp `100/100` (loại lỗi kỹ thuật); ở `σ = 0.2`, cả prec (`TV 0.950 / TB 0.900`) lẫn `D/D_W0` (`TV 0.981 / TB 1.027`) đều lệch đuôi xấu; giữa các họ điểm, precision không đủ (W0 `0.274` thắng xa `p_only` `0.581`); AUC tụt `0.977 → 0.891` trên 10-NN, dương giả có xu hướng gần kho hơn một chút (`p` có tín hiệu phân loại cạnh nhưng lợi ích CW không lặp lại trên `test`; hình `G-test-0094` chỉ là minh họa hậu đánh giá). |
 | Slide 10–12 (Thăm dò sau Cổng 1) | `1:15` | `5:45` | Tách rõ ranh giới thăm dò (`LOG.md` 15/12; nền W2/oracle ghi 14/12); mặt đáp ứng gồ ghề (`±0.1` chỉ giữ `15–16%`) nên "đoán" (`selector top-1`) thua; "đo" bằng danh mục `k = 10` (`1.56 ms`) đóng `71.8%` khoảng trống (`48.5%` từ chạy 10 bộ ngẫu nhiên + `23.3` điểm % nhờ chọn tham lam), cùng chiều trên A/B/P (`3.00%`). |
 | Slide 13 (Kết luận & Bước tiếp) | `0:45` | `6:30` | Nhấn 3 khẳng định + 4 ranh giới không nói quá; bước tiếp: 2-opt/relocate + mở rộng dữ liệu. Chuyển thẳng sang **Demo live (`2:30`)**: chạy `python experiments/demo_defense.py` (minh họa `A-n32-k5` và `P-n50-k8`: `W0 = W2 = 650 → Port k=10 = 644` vs `Oracle = 641`, `-0.92%` sát trung vị `-1.13%`, `9` tuyến so với BKS `8` tuyến; nhắc rõ W4 không chạy trên A/B/P do dừng ở Cổng 1). |
 
@@ -107,14 +107,14 @@
 - **Con số cần đọc đúng:** `freq (σ = 0)`: prec TB `0.946` (TV `1.000`), `D/D_W0 = 0.960`; `σ = 0.2`: AUC `0.990`, prec TV `0.950` / TB `0.900`, `D/D_W0` TV `0.981` / TB `1.027`; `σ = 0.3`: prec TV `0.767` / TB `0.737`, `D/D_W0` TV `1.393` / TB `1.410`; `p_only`: prec `0.581` (gấp `2.1×` W0 `0.274`), `D/D_W0 = 1.158` (`+15.8%`, `+1.11` tuyến); `two_phase_0.8` cắt `88%` thiệt hại (`1.158 → 1.019`).
 - **Câu chuyển slide:** Vậy tại sao một mô hình có AUC gộp 0.977 lại chỉ đạt precision đầu danh sách 0.58, và các dự đoán sai nằm ở đâu?
 
-### Slide 9: Chẩn đoán (3/3): AUC gộp 0.977 vs 0.89 trên 10-NN; dương giả gần kho
+### Slide 9: Chẩn đoán (3/3): AUC gộp 0.977 vs 0.89 trên 10-NN; phân tích dương giả
 
 - **Thời lượng gợi ý:** 1:15 (tổng tích lũy: 9:30)
 - **Lời nói gợi ý:**
   - Nghịch lý AUC đến từ việc đa số cặp khách ở xa nhau rất dễ loại, đẩy AUC gộp lên 0.977; nhưng trên nhóm lân cận 10-NN nơi các phép ghép thật sự cạnh tranh, AUC của p tụt xuống còn 0.891.
-  - Mặt khác, các cạnh dương giả ở đầu danh sách của p thường nằm gần kho hơn cạnh đúng, nên p bỏ qua số hạng kho trong savings và ghép sớm những cặp tiết kiệm rất ít.
-  - Đối chứng thay p bằng nhiễu đều làm kết quả tụt xuống 1.0077 so với 0.9971 của W4, chứng tỏ p có tín hiệu thật nhưng không thêm được gì vượt trên W2.
-  - Hình minh họa bên phải cho thấy điều đó trực quan: trên bài test điển hình, nhiều cạnh dương giả nét đứt của W4 tụ quanh ngôi sao đỏ là kho, còn danh mục tĩnh tránh được và cho tuyến ngắn hơn.
+  - Mặt khác, các cạnh dương giả ở đầu danh sách của p có xu hướng hơi gần kho hơn một chút so với cạnh đúng (số liệu mô tả trên val), dẫn tới thiên về các cặp có savings nhỏ.
+  - Đối chứng thay p bằng nhiễu đều trên val cho 1.0077 so với 0.9971 của W4: điều này cho thấy p có tín hiệu phân loại cạnh (AUC) trên val, nhưng lợi ích CW không lặp lại trên tập test độc lập (1.0006).
+  - Hình bên phải là minh họa trực quan hậu đánh giá trên một bài test điển hình (không dùng trong bước chẩn đoán trên val): W4 sinh ra 16 cạnh dương giả nét đứt trong top-36, còn danh mục tĩnh cho tuyến ngắn hơn.
 - **Con số cần đọc đúng:** `211,510` cặp (`val`), AUC gộp `p = 0.977` (`0.9768`) vs `s_0 = 0.790`; `10-NN`: `37,210` cặp (`17.6%`), AUC `p = 0.891` (`0.8905`); `neg_dist`: `1.122` (`m = 9.86`) vs `p_only`: `1.158` (`m = 10.15`); `2,201/5,275` dương giả, `min(d_0i, d_0j)/d̄`: `0.921` vs `0.964`; `s0_unif = 1.0077` vs `w4_best = 0.9971` vs W2 `0.9973`; hình `G-test-0094-n49-k13`: `16` cạnh dương giả trong top-36 (`D = 21341` vs `21028`).
 - **Câu chuyển slide:** Tới đây phần kết quả âm chốt trước và chẩn đoán khép lại; từ slide sau em sang phần thăm dò sau Cổng 1 để xem khoảng trống tới lưới có khai thác được không.
 
@@ -220,7 +220,7 @@
 ### 5. AUC 0.977 mà vô dụng, có lỗi không?
 
 - **Cách giám khảo có thể hỏi:** "Nghe rất khó tin khi một mô hình đạt AUC 0.977 mà đưa vào thuật toán lại hòa với W2 và chạy riêng thì tệ hơn W0 15.8%; có chắc không bị lỗi lệch chỉ số đỉnh hay đọc ngược điểm không?"
-- **Trả lời gợi ý:** Em đã loại trừ hoàn toàn lỗi đường ống bằng hai kiểm chứng cứng: thứ nhất, xếp các cạnh nghiệm PyVRP lên đầu (`best_edges`) trả về đúng chi phí PyVRP trên `100/100` bài `val` (`0/100` sai lệch, `0/5,275` cạnh có `s_0 ≤ 0`), và đồng nhất thức savings khớp sai số `0` trên cả `2,800/2,800` lượt chạy. Thứ hai, đối chứng thay `p` bằng nhiễu đều (`s0_unif`, 10 seed) cho `D/D_W0 = 1.0077`, kém hơn `w4_best = 0.9971` — chứng tỏ `p` có tín hiệu thật nhưng không vượt được W2 (`0.9973`). Nguyên nhân AUC gộp `0.977` gây đánh lừa là do bị thổi phồng bởi rất nhiều cặp xa dễ loại: trên nhóm `10-NN` (`17.6%` số cặp), AUC tụt còn `0.891`, và trong top `(n - m)` vẫn có `2,201/5,275` dương giả thiên về các cặp gần kho.
+- **Trả lời gợi ý:** Em đã loại trừ hoàn toàn lỗi đường ống bằng hai kiểm chứng cứng: thứ nhất, xếp các cạnh nghiệm PyVRP lên đầu (`best_edges`) trả về đúng chi phí PyVRP trên `100/100` bài `val` (`0/100` sai lệch, `0/5,275` cạnh có `s_0 ≤ 0`), và đồng nhất thức savings khớp sai số `0` trên cả `2,800/2,800` lượt chạy. Thứ hai, đối chứng thay `p` bằng nhiễu đều (`s0_unif`, 10 seed) trên `val` cho `D/D_W0 = 1.0077` so với `w4_best = 0.9971` — cho thấy `p` có tín hiệu phân loại cạnh theo AUC trên `val` (nhưng lợi ích cho CW không lặp lại trên tập `test` độc lập, nơi W4 đạt `1.0006`). Nguyên nhân AUC gộp `0.977` gây đánh lừa là do bị thổi phồng bởi rất nhiều cặp xa dễ loại: trên nhóm `10-NN` (`17.6%` số cặp), AUC tụt còn `0.891`, và trong top `(n - m)` vẫn có `2,201/5,275` dương giả có xu hướng gần kho hơn một chút.
 - **Slide cần mở:** Slide 7, Slide 9.
 - **Số liệu hỗ trợ và nguồn:** `best_edges` khớp `100/100` (`D/D_PyVRP = 1.0000`, `0/5,275` cạnh `s_0 ≤ 0`), sai số đồng nhất thức `0` trên `2,800/2,800` lượt; `s0_unif = 1.0077` vs `w4_best = 0.9971` vs W2 `0.9973`; AUC gộp `0.9768` (`211,510` cặp) vs `10-NN` `0.8905` (`37,210` cặp = `17.6%`); `2,201/5,275` dương giả với `min(d_0i, d_0j)/d̄ = 0.9206` vs `0.9636` TB theo instance (`experiments/results/pa1-diagnosis.md`).
 
@@ -300,6 +300,27 @@
 - **Trả lời gợi ý:** Em thừa nhận thẳng là đúng: trong đợt chạy đánh giá nền ngày 14/12, con số tổng hợp `W2` và `W1-grid` trên `test` đã được ghi trong `LOG.md`, dù tín hiệu khoảng trống lớn đã thấy rõ ngay trên `val` (`0.9973` vs `0.9741`). Để giữ trung thực tuyệt đối với mốc thời gian đó, em không bao giờ gọi danh mục `k = 10` là kết quả xác nhận chốt trước mà luôn gắn nhãn **"phát hiện thăm dò sau Cổng 1"**. Đồng thời, quá trình chọn 10 bộ tham số và bộ chọn `kNN` được cách ly hoàn toàn trên `train`/`val` (không đọc hàng `test` từ `matrix.npz`), khóa cứng trước khi chạy đúng 1 lần trên `test`, và kết quả cùng chiều tiếp tục lặp lại ngoài miền trên `73` bài CVRPLIB A, B, P (`3.00%` vs `4.58%`).
 - **Slide cần mở:** Slide 10, Slide 12, Backup Slide 14, Backup Slide 17.
 - **Số liệu hỗ trợ và nguồn:** `docs/research/LOG.md` (mục `2026-12-14` ghi nền `W2`/`W1-grid`, mục `2026-12-15` đăng ký nhánh thăm dò và cách ly hàng `test`); `experiments/results/pa1-abp-portfolio.md`.
+
+### 17. `W2` trong giao thức gốc là gì, vì sao đổi sang 3 tham số $(\lambda, \mu, \nu)$?
+
+- **Cách giám khảo có thể hỏi:** "Giao thức gốc ngày 26/11 định nghĩa `W2` là trọng số tuyến tính trên toàn bộ đặc trưng, sao bản chạy lại chỉ là một bộ ba tham số $(\lambda, \mu, \nu)$?"
+- **Trả lời gợi ý:** Việc rút gọn `W2` được chốt rõ trong `LOG.md` và `sprint-03.md` vào ngày **14/12/2026** (PR `#67`), **trước khi sinh dữ liệu và trước khi có bất kỳ kết quả `val` nào**, nhằm kịp hoàn tất trọn chuỗi PA1 thu nhỏ trong 1 tuần trước lịch báo cáo môn. Thay vì tối ưu không đạo hàm trên 14 trọng số tuyến tính, em giữ đúng không gian 3 tham số savings kinh điển $(\lambda, \mu, \nu)$ của Altınel & Öncan (chỉ gồm 3 số hạng tuyến tính chính của savings) và tinh chỉnh hoàn toàn trên `train`. Em ghi rõ phần rút gọn này ở Bảng 3.3, Mục 5.7 (Mối đe dọa số 4) và Slide 4; nếu mở rộng sang bản đầy đủ ở giai đoạn sau sẽ khôi phục `W2` trên toàn bộ bộ đặc trưng.
+- **Slide cần mở:** Slide 3, Slide 4, Backup Slide 14.
+- **Nguồn đối chiếu:** `docs/experiment-protocol.md` (26/11/2026), `docs/research/LOG.md` (`2026-12-14 — Lập Sprint 3 thu nhỏ`), `docs/sprints/sprint-03.md`.
+
+### 18. Nếu `p` có tín hiệu thật, sao `W4` trên `test` không hơn `W0`?
+
+- **Cách giám khảo có thể hỏi:** "Trên `val` em so `w4_best` (`0.9971`) với nhiễu đều (`1.0077`) để nói `p` có tín hiệu thật, nhưng sang `test` thì `W4` lại là `1.0006`, thậm chí không hơn `W0` — vậy tín hiệu đó có thật không?"
+- **Trả lời gợi ý:** Em tách rõ hai mức: thứ nhất, ở bài toán **phân loại cạnh**, `p` chắc chắn có tín hiệu (AUC gộp `0.9768`, trên `10-NN` là `0.8905`, cao hơn hẳn `s_0` ở `0.6070`). Thứ hai, đối chứng `w4_best` (`0.9971`) vs `s0_unif` (`1.0077`) diễn ra trên **chính tập `val`** nơi siêu tham số và hệ số `0.1` của `W4` được chọn, nên không tránh khỏi thiên lệch chọn trên `val`. Khi khóa mô hình và đánh giá độc lập trên `test`, `W4` đạt `D/D_W0 = 1.0006` (trung vị `Δ = +0.035%` so với `W0`), chứng tỏ tín hiệu phân loại cạnh đó **không chuyển hóa thành lợi ích lặp lại cho CW trên `test`**.
+- **Slide cần mở:** Slide 6, Slide 9.
+- **Số liệu hỗ trợ và nguồn:** `experiments/results/pa1-diagnosis.md` (`AUC 10-NN: 0.8905 vs 0.6070`, `s0_unif = 1.0077`, `w4_best = 0.9971`); `experiments/results/pa1-final-test.md` (`W4` trên `test`: `D/D_W0 = 1.0006`, `Δ vs W0 = +0.035%`, `Holm p = 1.0000`).
+
+### 19. Hình 4.3 (`G-test-0094`) lấy từ `test`, vậy có dùng `test` để chẩn đoán không?
+
+- **Cách giám khảo có thể hỏi:** "Mục 4.2 em ghi chẩn đoán chỉ trên `val`, nhưng Hình 4.3 ngay trong mục đó lại vẽ bài `G-test-0094` từ tập `test`; vậy em có dùng tập `test` để chẩn đoán hay chọn mô hình không?"
+- **Trả lời gợi ý:** Không ạ. Toàn bộ phần định lượng chẩn đoán (bổ đề `best_edges` `100/100`, 13 biến thể `precision@(n - m)`, AUC `10-NN`, đối chứng nhiễu đều và thống kê khoảng cách tới kho của 2,201 dương giả) chạy **100% trên 100 bài `val`**, thực hiện ở PR `#79` trước khi chạy đánh giá cuối trên `test` (PR `#84`). Riêng Hình 4.3 (`G-test-0094-n49-k13`) được vẽ ở PR `#90` **sau khi** toàn bộ cấu hình đã khóa và đánh giá xong trên `test`, chỉ để minh họa trực quan hậu đánh giá (chọn tất định bài có `n ≤ 60` gần trung vị chênh lệch `W4` vs `portfolio k = 10` nhất), hoàn toàn không dùng để chọn hay chỉnh bất kỳ mô hình nào.
+- **Slide cần mở:** Slide 7, Slide 9.
+- **Nguồn đối chiếu:** `docs/research/LOG.md` (PR `#79` chẩn đoán trên `val`, PR `#84` chạy `test`, PR `#90` vẽ hình minh họa hậu đánh giá).
 
 ## Phần 3: Những câu không nên nói
 
